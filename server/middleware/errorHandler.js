@@ -2,21 +2,29 @@
  * 404 Not Found Middleware
  */
 const notFoundHandler = (req, res, next) => {
-  const error = new Error(`Route not found: ${req.originalUrl}`);
-  res.status(404);
-  next(error);
+  res.status(404).json({
+    success: false,
+    message: `Route not found: ${req.method} ${req.originalUrl}`,
+  });
 };
 
 /**
  * Global Error Handling Middleware
+ * Prevents leaking internal stack traces or connection strings in production
  */
 const errorHandler = (err, req, res, next) => {
-  const statusCode = res.statusCode !== 200 && res.statusCode !== 204 ? res.statusCode : 500;
+  const statusCode = res.statusCode && res.statusCode >= 400 ? res.statusCode : (err.statusCode || 500);
+
+  // For 500 errors in non-dev, provide safe message
+  const isDev = process.env.NODE_ENV === 'development';
+  const message = statusCode === 500 && !isDev
+    ? 'An unexpected error occurred. Please try again later.'
+    : err.message || 'Internal Server Error';
 
   res.status(statusCode).json({
-    status: 'error',
-    message: err.message || 'Internal Server Error',
-    ...(process.env.NODE_ENV === 'development' && { stack: err.stack }),
+    success: false,
+    message,
+    ...(isDev && { stack: err.stack }),
   });
 };
 
