@@ -1,190 +1,223 @@
-# Sukham — MERN Stack Project Foundation
+# Sukham (सुखम्) — Mindful MERN Task Manager
 
-Sukham (*सुखम्* — peace, ease, well-being) is a mindful task manager application foundation built with MongoDB, Express.js, React (Vite), and Node.js.
-
-This repository provides a clean, decoupled development environment and architectural skeleton. No task manager business logic or database models have been pre-built, allowing you to implement each feature step-by-step.
+**Sukham** (*सुखम्* — peace, ease, well-being) is a calm, mindful productivity application built with the **MERN** stack (MongoDB, Express, React, Node.js) and Vite. Designed with serene aesthetics and student-friendly architecture, Sukham helps users organize daily intentions without overwhelming clutter.
 
 ---
 
-## 📁 Directory Structure
+## 🌿 Key Features
+
+- **Mindful Visual Aesthetics**: Built around a calming color palette featuring warm cream (`#F8F7F0`), forest green (`#315C45`), sage accents (`#E8EEE3`), and off-white cards (`#FFFEFA`).
+- **Interactive Multi-View Navigation**:
+  - **My Day Focus**: Concentrates on today's active tasks and high-priority intentions.
+  - **Upcoming**: Previews future deadlines.
+  - **All Tasks**: Complete task repository.
+  - **Completed**: Celebrates accomplished milestones.
+- **Dynamic Prioritization ("What's Next")**:
+  - Automatically identifies what needs your focus first:
+    1. Overdue, unfinished tasks
+    2. Tasks due today
+    3. High-priority unfinished tasks
+    4. Other upcoming unfinished tasks
+- **Live Statistics**: Summary metrics (Total, Pending, Completed, High Priority) and completion percentage calculated dynamically from real data.
+- **Full CRUD Capabilities**:
+  - Create tasks with title, description, due date, priority, and category.
+  - Inline completion toggle with timestamp tracking (`completedAt`).
+  - Full modal task editor with escape key listener and accessible controls.
+  - Safe task deletion with confirmation step to prevent accidental loss.
+- **Search, Filters & Sorting**:
+  - Real-time text search across titles and descriptions.
+  - Filter by category (*Personal*, *Study*, *Work*, *Health*, *Other*).
+  - Filter by priority (*Low*, *Medium*, *High*).
+  - Filter by status (*Pending*, *In-Progress*, *Completed*).
+  - Sort by date created, due date, priority, or title.
+- **Responsive & Accessible**:
+  - Fully tested on mobile (375px), tablet (768px/1024px), and desktop (1440px).
+  - Collapsible mobile navigation drawer with touch targets and keyboard accessibility.
+
+---
+
+## 🛠️ Technology Stack
+
+| Layer | Technologies & Packages |
+|---|---|
+| **Frontend** | React 19, Vite 8, Lucide React, Vanilla CSS Design System |
+| **Backend** | Node.js (v24/v18+), Express 4, CORS, dotenv |
+| **Database** | MongoDB, Mongoose 8 (Schema validation & indexing) |
+| **Testing** | Node.js Native Test Runner (`node --test`), Supertest |
+
+---
+
+## 📁 Project Structure
 
 ```text
 Sukham/
-├── .gitignore               # Root git ignore rules (node_modules, .env, dist)
-├── README.md                # Project documentation & setup instructions
-├── client/                  # Frontend application (React + Vite)
-│   ├── public/              # Static public assets (favicon.svg)
+├── client/
+│   ├── public/
 │   ├── src/
-│   │   ├── assets/          # Static assets (images, icons)
-│   │   ├── components/      # Reusable React components (ApiStatusCard.jsx)
-│   │   ├── context/         # React state context providers
-│   │   ├── hooks/           # Custom React hooks
-│   │   ├── layouts/         # Layout wrapper components
-│   │   ├── pages/           # Application views / pages
-│   │   ├── services/        # API client and network services (api.js)
-│   │   ├── utils/           # Frontend utilities and formatting helpers
-│   │   ├── App.jsx          # Root welcome screen component
-│   │   ├── index.css        # Design system, CSS reset & theme variables
-│   │   └── main.jsx         # React application entry point
-│   ├── .env.example         # Client environment documentation
-│   ├── index.html           # HTML5 document template
-│   ├── package.json         # Frontend dependencies and npm scripts
-│   └── vite.config.js       # Vite build configuration with /api proxy
-└── server/                  # Backend API (Node.js + Express)
-    ├── config/
-    │   └── db.js            # Mongoose MongoDB connection & status helper
-    ├── controllers/         # Request handling & business logic controllers
-    ├── middleware/          # Express middleware (errorHandler.js)
-    ├── models/              # Mongoose data models & schemas
-    ├── routes/              # Express API route modules (healthRoutes.js)
-    ├── utils/               # Server-side utility functions
-    ├── .env                 # Local environment variables (git-ignored)
-    ├── .env.example         # Template for environment variables
-    ├── app.js               # Express application initialization & middleware
-    ├── package.json         # Backend dependencies and npm scripts
-    └── server.js            # Server entry point & HTTP listener
+│   │   ├── assets/              # Icons and static brand assets
+│   │   ├── components/          # Modular React presentation components
+│   │   │   ├── EmptyState.jsx   # Friendly empty/filtered states
+│   │   │   ├── Header.jsx       # Top brand bar, date badge & status pill
+│   │   │   ├── Sidebar.jsx      # Navigation views and category filters
+│   │   │   ├── SummaryCards.jsx # Live task statistics cards
+│   │   │   ├── TaskEditModal.jsx# Accessible dialog for editing all fields
+│   │   │   ├── TaskFilters.jsx  # Search, category, priority, and sort bar
+│   │   │   ├── TaskForm.jsx     # Task creation with expandable details
+│   │   │   ├── TaskItem.jsx     # Individual card with check, tags & actions
+│   │   │   ├── TaskList.jsx     # Task collection with loading & retry states
+│   │   │   └── WhatsNext.jsx    # Priority suggestion banner
+│   │   ├── pages/
+│   │   │   └── Dashboard.jsx    # Main dashboard view orchestrating state
+│   │   ├── services/
+│   │   │   ├── api.js           # General API health check service
+│   │   │   └── taskService.js   # Reusable CRUD API service
+│   │   ├── utils/
+│   │   │   └── taskHelpers.js   # Date helpers, stats & prioritization logic
+│   │   ├── App.jsx              # Application root
+│   │   ├── index.css            # Sukham CSS design system and tokens
+│   │   └── main.jsx             # React DOM entry point
+│   ├── .env                     # Client environment variables (VITE_API_URL)
+│   ├── .env.example             # Client environment template
+│   ├── package.json             # Frontend dependencies & build scripts
+│   └── vite.config.js           # Vite dev server configuration & /api proxy
+│
+├── server/
+│   ├── config/
+│   │   └── db.js                # Mongoose connection & connection state helper
+│   ├── controllers/
+│   │   └── taskController.js    # Task CRUD business logic & validation
+│   ├── middleware/
+│   │   └── errorHandler.js      # 404 handler and safe error responses
+│   ├── models/
+│   │   └── Task.js              # Mongoose task schema & indexes
+│   ├── routes/
+│   │   ├── healthRoutes.js      # GET /api/health endpoint
+│   │   └── taskRoutes.js        # /api/tasks REST endpoints
+│   ├── tests/
+│   │   └── task.test.js         # Automated backend integration test suite
+│   ├── .env                     # Backend environment variables
+│   ├── .env.example             # Backend environment template
+│   ├── app.js                   # Express app configuration & middleware
+│   ├── package.json             # Backend dependencies & npm scripts
+│   └── server.js                # Server entry point & DB startup lifecycle
+│
+├── .gitignore                   # Root git ignore rules
+└── README.md                    # Project documentation
 ```
-
----
-
-## 🛠️ Tech Stack & Installed Packages
-
-### Frontend (`client/`)
-- **React (v19)**: Modern declarative UI library.
-- **Vite (v8)**: Fast build tool and development server with hot module replacement (HMR).
-- **@vitejs/plugin-react**: Official React plugin for Vite.
-
-### Backend (`server/`)
-- **Express (v4)**: Minimalist, flexible web framework for Node.js REST APIs.
-- **Mongoose (v8)**: Elegant MongoDB object modeling and schema validation.
-- **dotenv (v16)**: Zero-dependency module that loads environment variables from `.env`.
-- **cors (v2)**: Express middleware for Cross-Origin Resource Sharing.
-- **nodemon (v3)** *(devDependencies)*: Development tool that automatically restarts the Node server upon file changes.
 
 ---
 
 ## 🚀 Getting Started
 
 ### Prerequisites
+
 - **Node.js**: v18.0.0 or later (v24.x recommended)
 - **npm**: v9.0.0 or later
-- **MongoDB**: A running local MongoDB daemon (`mongodb://127.0.0.1:27017`) or a free [MongoDB Atlas](https://www.mongodb.com/cloud/atlas) cluster.
+- **MongoDB**: A running local MongoDB daemon (`mongodb://127.0.0.1:27017`) or a free [MongoDB Atlas](https://www.mongodb.com/cloud/atlas) URI.
 
 ---
 
 ### Step 1: Install Dependencies
 
-Open a terminal at the project root (`Sukham/`) and install dependencies for both client and server:
+Open a terminal at the project root and install packages for both client and server:
 
 ```bash
-# 1. Install backend dependencies
+# 1. Install backend packages
 cd server
 npm install
 
-# 2. Install frontend dependencies
+# 2. Install frontend packages
 cd ../client
 npm install
 ```
 
 ---
 
-### Step 2: Configure Environment Variables
+### Step 2: Start Development Servers
 
-The backend uses a `server/.env` file. A default one has been prepared for local development:
+Run the backend and frontend in separate terminal windows:
 
-```env
-PORT=5000
-MONGODB_URI=mongodb://127.0.0.1:27017/sukham
-CLIENT_URL=http://localhost:5173
-```
-
-If you ever need to recreate it, copy from the template:
-```bash
-cp server/.env.example server/.env
-```
-
----
-
-### Step 3: Start Development Servers
-
-Run the backend and frontend in **separate terminal windows**:
-
-#### Terminal 1 — Backend Server
+#### Terminal 1 — Backend API Server
 ```bash
 cd server
 npm run dev
 ```
-> The API server will start on [http://localhost:5000](http://localhost:5000) using `nodemon`.
+> The API server will connect to MongoDB and start on **`http://localhost:5000`**.
 
 #### Terminal 2 — Frontend Client
 ```bash
 cd client
 npm run dev
 ```
-> Vite will start the frontend on [http://localhost:5173](http://localhost:5173).
+> Vite will start the frontend on **`http://localhost:5173`**.
 
 ---
 
-## 🌐 Verifying Frontend-Backend Connectivity
+## 📡 REST API Documentation
 
-1. Open your browser and navigate to **[http://localhost:5173](http://localhost:5173)**.
-2. The welcome screen features a live **Backend & Database Connectivity** card.
-3. This card calls `/api/health` via the Vite proxy (`vite.config.js` forwards `/api` to `http://localhost:5000`).
-4. You can also test the backend directly:
-   ```bash
-   curl http://localhost:5000/api/health
-   ```
-   **Expected JSON response:**
-   ```json
-   {
-     "status": "ok",
-     "message": "Sukham API is running",
-     "timestamp": "2026-10-27T04:43:14.000Z",
-     "uptime": "4s",
-     "database": {
-       "status": "connected",
-       "connected": true
-     }
-   }
-   ```
+Base URL: `http://localhost:5000/api`
 
----
+| Method | Endpoint | Description | Success Code |
+|---|---|---|---|
+| `GET` | `/health` | Server and database status check | `200 OK` |
+| `GET` | `/tasks` | Get all tasks (supports query filters) | `200 OK` |
+| `POST` | `/tasks` | Create a new task | `201 Created` |
+| `GET` | `/tasks/:id` | Get a specific task by ID | `200 OK` |
+| `PUT` | `/tasks/:id` | Update task fields (`title`, `description`, etc.) | `200 OK` |
+| `PATCH` | `/tasks/:id/complete` | Toggle task completion (`{ completed: true/false }`) | `200 OK` |
+| `DELETE` | `/tasks/:id` | Delete a task by ID | `200 OK` |
 
-## ☁️ Configuring MongoDB Atlas
+### Query Parameters for `GET /api/tasks`
 
-To connect Sukham to a cloud-hosted MongoDB Atlas cluster instead of local MongoDB:
-
-1. **Create an Atlas Account**: Visit [MongoDB Atlas](https://www.mongodb.com/cloud/atlas) and sign up for a free M0 cluster.
-2. **Set up a Database User**:
-   - Go to **Database Access** &rarr; **Add New Database User**.
-   - Choose Password authentication, note your username and password.
-3. **Allow Network Access**:
-   - Go to **Network Access** &rarr; **Add IP Address**.
-   - For development, add `0.0.0.0/0` (Allow access from anywhere) or your current IP.
-4. **Get Connection String**:
-   - Go to **Database** &rarr; click **Connect** on your cluster.
-   - Choose **Drivers** (Node.js).
-   - Copy the connection string format:
-     ```text
-     mongodb+srv://<username>:<password>@cluster0.abcde.mongodb.net/sukham?retryWrites=true&w=majority
-     ```
-5. **Update `server/.env`**:
-   Replace the `MONGODB_URI` line in `server/.env`:
-   ```env
-   MONGODB_URI=mongodb+srv://yourUser:yourPassword@cluster0.abcde.mongodb.net/sukham?retryWrites=true&w=majority
-   ```
-6. **Restart Backend**:
-   Save `server/.env` and restart `npm run dev`. Sukham will connect to your Atlas cluster automatically.
+- `status`: Filter by status (`pending`, `in-progress`, `completed`).
+- `priority`: Filter by priority (`low`, `medium`, `high`).
+- `category`: Filter by category (`Personal`, `Study`, `Work`, `Health`, `Other`).
+- `search`: Case-insensitive regex match on task `title` and `description`.
+- `sortBy`: Sort field (`createdAt`, `dueDate`, `priority`, `title`).
+- `sortOrder`: `asc` or `desc` (default: `desc`).
 
 ---
 
-## 📜 Available NPM Scripts
+## 🧪 Running Automated Tests
 
-### Backend (`server/`)
-- `npm run dev`: Starts the server with `nodemon` for auto-restart on changes.
-- `npm start`: Starts the server with standard `node server.js` for production.
+Sukham includes an automated integration test suite written with Node's native test runner (`node:test`) and Supertest. It verifies health endpoints, task creation, validation rejections, single task retrieval, status toggling, field updates, and deletion against MongoDB.
 
-### Frontend (`client/`)
-- `npm run dev`: Starts Vite local dev server with HMR at `http://localhost:5173`.
-- `npm run build`: Bundles optimized production assets into `client/dist/`.
-- `npm run preview`: Previews the production build locally.
+Run the test suite from the `server` directory:
+
+```bash
+cd server
+npm test
+```
+
+Expected output:
+```text
+✔ Sukham Backend API Automated Tests (16 passed, 0 failed)
+```
+
+To verify the frontend production build:
+
+```bash
+cd client
+npm run build
+```
+
+---
+
+## ⚠️ Current Scope & Limitations
+
+- **Local Development Scope**: The current API endpoints are intended for single-workspace local development and pair-programming study.
+- **No User Isolation**: Tasks are currently stored in a shared collection without per-user separation.
+- **No Authentication**: User registration and login have intentionally not been implemented yet to keep initial data structures clean and student-friendly.
+
+---
+
+## 🗺️ Recommended Next Steps
+
+1. **User Registration & Login**:
+   - Implement `User` model with password hashing via `bcryptjs`.
+   - Issue JWT tokens on successful login and return them to the client.
+2. **Protected API Routes**:
+   - Add authentication middleware (`authMiddleware.js`) to verify incoming JWT bearer tokens.
+3. **Per-User Task Ownership**:
+   - Associate each task with a `user: { type: mongoose.Schema.Types.ObjectId, ref: 'User' }` field.
+   - Scope all CRUD operations (`find`, `create`, `findByIdAndUpdate`, `delete`) to the authenticated user's ID.
