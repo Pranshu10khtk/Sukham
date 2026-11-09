@@ -1,4 +1,5 @@
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
+import { useAuth } from './AuthContext';
 import {
   getTasks,
   createTask as apiCreateTask,
@@ -10,6 +11,7 @@ import {
 export const TaskContext = createContext(null);
 
 export function TaskProvider({ children }) {
+  const { user } = useAuth();
   const [tasks, setTasks] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isRetrying, setIsRetrying] = useState(false);
@@ -57,8 +59,13 @@ export function TaskProvider({ children }) {
   }, []);
 
   useEffect(() => {
-    loadTasks(false);
-  }, [loadTasks]);
+    if (user) {
+      loadTasks(false);
+    } else {
+      setTasks([]);
+      setIsLoading(false);
+    }
+  }, [user, loadTasks]);
 
   // Create Task
   const createTask = async (payload) => {

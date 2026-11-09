@@ -15,6 +15,10 @@ const notFoundHandler = (req, res, next) => {
 const errorHandler = (err, req, res, next) => {
   const statusCode = res.statusCode && res.statusCode >= 400 ? res.statusCode : (err.statusCode || 500);
 
+  if (statusCode >= 500) {
+    console.error(`[Sukham API Error] ${req.method} ${req.originalUrl}:`, err.stack || err.message || err);
+  }
+
   // For 500 errors in non-dev, provide safe message
   const isDev = process.env.NODE_ENV === 'development';
   const message = statusCode === 500 && !isDev

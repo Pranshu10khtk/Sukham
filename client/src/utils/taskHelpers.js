@@ -30,13 +30,71 @@ export function getCurrentDateFormatted() {
 }
 
 /**
- * Get dynamic greeting based on current local hour
+ * Resolve an optional Date input to a valid local Date instance (defaults to current local time)
  */
-export function getTimeOfDayGreeting() {
-  const hour = new Date().getHours();
-  if (hour < 12) return 'Good morning';
-  if (hour < 17) return 'Good afternoon';
-  return 'Good evening';
+function resolveLocalDate(date) {
+  if (date === undefined || date === null) return new Date();
+  const parsed = date instanceof Date ? date : new Date(date);
+  return Number.isNaN(parsed.getTime()) ? new Date() : parsed;
+}
+
+/**
+ * Get dynamic greeting based on the user's current local hour:
+ * - Good morning:   5:00 AM – 11:59 AM
+ * - Good afternoon: 12:00 PM – 4:59 PM
+ * - Good evening:   5:00 PM – 8:59 PM
+ * - Good night:     9:00 PM – 4:59 AM
+ */
+export function getGreeting(date = new Date()) {
+  const hour = resolveLocalDate(date).getHours();
+  if (hour >= 5 && hour < 12) return 'Good morning';
+  if (hour >= 12 && hour < 17) return 'Good afternoon';
+  if (hour >= 17 && hour < 21) return 'Good evening';
+  return 'Good night';
+}
+
+/**
+ * Backward-compatible alias for getGreeting()
+ */
+export function getTimeOfDayGreeting(date = new Date()) {
+  return getGreeting(date);
+}
+
+/**
+ * Calculate milliseconds from the given local Date until the next greeting period
+ * boundary (5:00 AM, 12:00 PM, 5:00 PM, or 9:00 PM local time).
+ */
+export function getMsUntilNextGreeting(date = new Date()) {
+  const now = resolveLocalDate(date);
+  const hour = now.getHours();
+  const year = now.getFullYear();
+  const month = now.getMonth();
+  const day = now.getDate();
+
+  let nextBoundary;
+  if (hour < 5) {
+    nextBoundary = new Date(year, month, day, 5, 0, 0, 0);
+  } else if (hour < 12) {
+    nextBoundary = new Date(year, month, day, 12, 0, 0, 0);
+  } else if (hour < 17) {
+    nextBoundary = new Date(year, month, day, 17, 0, 0, 0);
+  } else if (hour < 21) {
+    nextBoundary = new Date(year, month, day, 21, 0, 0, 0);
+  } else {
+    nextBoundary = new Date(year, month, day + 1, 5, 0, 0, 0);
+  }
+
+  return Math.max(0, nextBoundary.getTime() - now.getTime());
+}
+
+/**
+ * Resolve display name for the dashboard greeting with a clean fallback.
+ */
+export function getGreetingDisplayName(name) {
+  if (typeof name !== 'string') return 'there';
+  const trimmed = name.trim();
+  if (!trimmed) return 'there';
+  return trimmed.split(/\s+/)[0];
 }
 
 /**

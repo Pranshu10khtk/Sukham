@@ -67,7 +67,7 @@ export default function TaskList({
       <EmptyState
         type="empty"
         title="A Fresh Beginning"
-        description="There are no tasks in this view. Enjoy the calm moment or add a mindful action above."
+        description="There are no tasks in this view."
       />
     );
   }

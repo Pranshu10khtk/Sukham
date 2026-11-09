@@ -1,13 +1,24 @@
 const express = require('express');
 const cors = require('cors');
-const taskRoutes = require("./routes/taskRoutes");
+const mongoose = require('mongoose');
+const session = require('express-session');
+const { MongoStore } = require('connect-mongo');
+const passport = require('./config/passport');
+const authRoutes = require('./routes/authRoutes');
+const taskRoutes = require('./routes/taskRoutes');
 const healthRoutes = require('./routes/healthRoutes');
 const { notFoundHandler, errorHandler } = require('./middleware/errorHandler');
 
-
 const app = express();
 
-// Enable CORS for client development and configured origins
+const isProduction = process.env.NODE_ENV === 'production';
+
+// Trust first proxy in production (for secure cookies behind reverse proxies/render/railway/vercel)
+if (isProduction) {
+  app.set('trust proxy', 1);
+}
+
+// Enable CORS for client development and configured origins with credentials support
 const allowedOrigins = [
   'http://localhost:5173',
   'http://127.0.0.1:5173',
@@ -38,10 +49,136 @@ app.use(
 
 // Body parsing middleware
 app.use(express.json());
+app.use(express.urlencoded({ extended: true }));
 
-app.use("/api/tasks", taskRoutes);
+/**
+ * Resilient Mongoose-backed MongoStore wrapper.
+ * Reuses the active Mongoose MongoClient (whether primary Atlas or local fallback)
+ * instead of creating an isolated client that permanently fails on transient startup errors.
+ */
+class MongooseSessionStore extends session.Store {
+  constructor() {
+    super();
+    this.activeStore = null;
+    this.activeClient = null;
+    this.activeDbName = null;
+
+    mongoose.connection.on('disconnected', () => {
+      this.reset();
+    });
+  }
+
+  reset() {
+    this.activeStore = null;
+    this.activeClient = null;
+    this.activeDbName = null;
+  }
+
+  _getStore() {
+    if (mongoose.connection.readyState !== 1) {
+      return null;
+    }
+
+    const client = mongoose.connection.getClient();
+    const dbName = mongoose.connection.name || undefined;
+
+    if (!this.activeStore || this.activeClient !== client || this.activeDbName !== dbName) {
+      this.activeClient = client;
+      this.activeDbName = dbName;
+      this.activeStore = MongoStore.create({
+        client,
+        dbName,
+        collectionName: 'sessions',
+        ttl: 14 * 24 * 60 * 60, // 14 days expiration
+        autoRemove: 'native',
+        touchAfter: 24 * 3600, // Lazy session update once a day unless data changed
+      });
+
+      if (this.activeStore.collectionP) {
+        this.activeStore.collectionP.catch((err) => {
+          console.error('[Sukham Session Store Collection Error]:', err.message);
+        });
+      }
+
+      this.activeStore.on('error', (err) => {
+        console.error('[Sukham Session Store Error]:', err.message);
+      });
+    }
+
+    return this.activeStore;
+  }
+
+  get(sid, callback) {
+    const store = this._getStore();
+    if (!store) {
+      return callback(null, null);
+    }
+
+    store.get(sid, (err, sess) => {
+      if (err) {
+        console.error('[Sukham Session Get Error]:', err.message);
+        return callback(null, null);
+      }
+      return callback(null, sess);
+    });
+  }
+
+  set(sid, sess, callback = () => {}) {
+    const store = this._getStore();
+    if (!store) {
+      return callback(new Error('Database connection is unavailable to save session.'));
+    }
+    return store.set(sid, sess, callback);
+  }
+
+  destroy(sid, callback = () => {}) {
+    const store = this._getStore();
+    if (!store) {
+      return callback(null);
+    }
+    store.destroy(sid, (err) => {
+      if (err) {
+        console.error('[Sukham Session Destroy Error]:', err.message);
+      }
+      return callback(null);
+    });
+  }
+
+  touch(sid, sess, callback = () => {}) {
+    const store = this._getStore();
+    if (!store) {
+      return callback(null);
+    }
+    return store.touch(sid, sess, callback);
+  }
+}
+
+const sessionStore = new MongooseSessionStore();
+
+// Express Session Configuration with MongoDB Store
+app.use(
+  session({
+    name: 'sukham.sid',
+    secret: process.env.SESSION_SECRET || 'sukham-mindful-session-secret-calm-2026',
+    resave: false,
+    saveUninitialized: false,
+    store: sessionStore,
+    cookie: {
+      httpOnly: true, // Prevents XSS script access
+      secure: isProduction, // HTTPS only in production
+      sameSite: isProduction ? 'strict' : 'lax', // CSRF protection
+      maxAge: 14 * 24 * 60 * 60 * 1000, // 14 days in milliseconds
+    },
+  })
+);
+
+// Initialize Passport and session restoration
+app.use(passport.initialize());
+app.use(passport.session());
 
 // API Routes
+app.use('/api/auth', authRoutes);
+app.use('/api/tasks', taskRoutes);
 app.use('/api/health', healthRoutes);
 
 // Fallback & Error Handling Middlewares

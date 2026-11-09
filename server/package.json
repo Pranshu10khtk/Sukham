@@ -18,15 +18,21 @@
   "license": "ISC",
   "dependencies": {
     "bcryptjs": "^3.0.3",
+    "connect-mongo": "^6.0.0",
+    "cookie-session": "^2.1.1",
     "cors": "^2.8.6",
     "dotenv": "^16.6.1",
     "express": "^4.22.3",
+    "express-session": "^1.19.0",
     "express-validator": "^7.3.2",
     "jsonwebtoken": "^9.0.3",
-    "mongoose": "^8.24.7"
+    "mongodb": "^7.8.0",
+    "mongoose": "^8.24.7",
+    "passport": "^0.7.0",
+    "passport-google-oauth20": "^2.0.0"
   },
   "devDependencies": {
-    "nodemon": "^3.1.14",
+    "nodemon": "^3.1.11",
     "supertest": "^7.3.1"
   },
   "type": "commonjs"

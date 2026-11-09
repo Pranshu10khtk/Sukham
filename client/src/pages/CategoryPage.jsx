@@ -30,15 +30,11 @@ export default function CategoryPage() {
     deleteTask,
   } = useTasks();
 
-  // If unknown category, fallback to Personal
-  if (!categoryConfig) {
-    return <Navigate to="/categories/personal" replace />;
-  }
-
-  const categoryTitle = categoryConfig.name;
+  const categoryTitle = categoryConfig?.name || '';
 
   // Active tasks in this category
   const activeCategoryTasks = useMemo(() => {
+    if (!categoryTitle) return [];
     return tasks
       .filter((t) => t.category === categoryTitle && t.status !== 'completed')
       .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
@@ -46,10 +42,16 @@ export default function CategoryPage() {
 
   // Completed tasks in this category
   const completedCategoryTasks = useMemo(() => {
+    if (!categoryTitle) return [];
     return tasks
       .filter((t) => t.category === categoryTitle && t.status === 'completed')
       .sort((a, b) => new Date(b.completedAt || b.updatedAt) - new Date(a.completedAt || a.updatedAt));
   }, [tasks, categoryTitle]);
+
+  // If unknown category, fallback to Personal
+  if (!categoryConfig) {
+    return <Navigate to="/categories/personal" replace />;
+  }
 
   return (
     <div className="view-page category-view">
@@ -117,7 +119,7 @@ export default function CategoryPage() {
         <EmptyState
           type="empty"
           title={`No ${categoryTitle} Tasks`}
-          description={`You have no tasks in ${categoryTitle}. Add a mindful intention above to begin.`}
+          description={`You have no tasks in ${categoryTitle}.`}
         />
       )}
 

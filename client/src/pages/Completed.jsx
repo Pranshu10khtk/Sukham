@@ -77,7 +77,7 @@ export default function Completed() {
         <EmptyState
           type="empty"
           title="No Completed Tasks Yet"
-          description="As you check off your mindful intentions, they will be peacefully preserved here."
+          description=""
         />
       )}
 

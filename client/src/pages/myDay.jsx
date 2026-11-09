@@ -57,7 +57,7 @@ export default function MyDay() {
           </div>
           <div>
             <h1 className="view-title">My Day</h1>
-            <p className="view-subtitle">{formattedDate} • Focus on today's intentions</p>
+            <p className="view-subtitle">{formattedDate}</p>
           </div>
         </div>
 
@@ -109,7 +109,7 @@ export default function MyDay() {
         <EmptyState
           type="empty"
           title="All Clear For Today"
-          description="You have no tasks due today. Enjoy the calm moment or add a mindful action above."
+          description=""
         />
       )}
 

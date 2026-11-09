@@ -1,24 +1,33 @@
 import React from 'react';
-import { NavLink, Link } from 'react-router-dom';
+import { NavLink, Link, useNavigate } from 'react-router-dom';
 import {
+  LayoutDashboard,
   Sun,
   Calendar,
   Layers,
   CheckCircle2,
+  Tag,
+  Settings,
+  LogOut,
   X,
+  UserRound,
 } from 'lucide-react';
 import SukhamLogo from './SukhamLogo';
+import { useAuth } from '../context/AuthContext';
 import { isToday, isUpcoming, isOverdue } from '../utils/taskHelpers';
 
 const CATEGORIES = [
-  { name: 'Personal', path: '/categories/personal', color: 'var(--cat-personal)' },
-  { name: 'Study', path: '/categories/study', color: 'var(--cat-study)' },
-  { name: 'Work', path: '/categories/work', color: 'var(--cat-work)' },
-  { name: 'Health', path: '/categories/health', color: 'var(--cat-health)' },
-  { name: 'Other', path: '/categories/other', color: 'var(--cat-other)' },
+  { name: 'Personal', path: '/dashboard/categories/personal', color: 'var(--cat-personal)' },
+  { name: 'Study', path: '/dashboard/categories/study', color: 'var(--cat-study)' },
+  { name: 'Work', path: '/dashboard/categories/work', color: 'var(--cat-work)' },
+  { name: 'Health', path: '/dashboard/categories/health', color: 'var(--cat-health)' },
+  { name: 'Other', path: '/dashboard/categories/other', color: 'var(--cat-other)' },
 ];
 
 export default function Sidebar({ tasks = [], isOpen, onClose }) {
+  const { user, logout } = useAuth();
+  const navigate = useNavigate();
+
   // Dynamic counts derived from active shared task list
   const myDayCount = tasks.filter(
     (t) => t.status !== 'completed' && (!t.dueDate ? isToday(t.createdAt) : (isToday(t.dueDate) || isOverdue(t.dueDate)))
@@ -33,6 +42,12 @@ export default function Sidebar({ tasks = [], isOpen, onClose }) {
 
   const getCategoryCount = (categoryName) =>
     tasks.filter((t) => t.status !== 'completed' && t.category === categoryName).length;
+
+  const handleLogout = async () => {
+    if (onClose) onClose();
+    await logout();
+    navigate('/login');
+  };
 
   return (
     <>
@@ -49,10 +64,10 @@ export default function Sidebar({ tasks = [], isOpen, onClose }) {
         {/* Brand Header */}
         <div className="sidebar-brand">
           <Link
-            to="/my-day"
+            to="/dashboard"
             className="brand-logo-link"
             onClick={onClose}
-            aria-label="Sukham Home (My Day)"
+            aria-label="Sukham Dashboard"
           >
             <div className="brand-symbol" title="Sukham — Mindful Task Flow">
               <SukhamLogo size={32} variant="icon" />
@@ -80,7 +95,19 @@ export default function Sidebar({ tasks = [], isOpen, onClose }) {
           <div className="sidebar-group-title">Views</div>
 
           <NavLink
-            to="/my-day"
+            to="/dashboard"
+            end
+            className={({ isActive }) => `nav-item ${isActive ? 'active' : ''}`}
+            onClick={onClose}
+          >
+            <div className="nav-item-left">
+              <LayoutDashboard size={17} />
+              <span>Dashboard</span>
+            </div>
+          </NavLink>
+
+          <NavLink
+            to="/dashboard/my-day"
             className={({ isActive }) => `nav-item ${isActive ? 'active' : ''}`}
             onClick={onClose}
           >
@@ -92,19 +119,7 @@ export default function Sidebar({ tasks = [], isOpen, onClose }) {
           </NavLink>
 
           <NavLink
-            to="/upcoming"
-            className={({ isActive }) => `nav-item ${isActive ? 'active' : ''}`}
-            onClick={onClose}
-          >
-            <div className="nav-item-left">
-              <Calendar size={17} />
-              <span>Upcoming</span>
-            </div>
-            <span className="nav-item-count">{upcomingCount}</span>
-          </NavLink>
-
-          <NavLink
-            to="/tasks"
+            to="/dashboard/tasks"
             className={({ isActive }) => `nav-item ${isActive ? 'active' : ''}`}
             onClick={onClose}
           >
@@ -116,7 +131,19 @@ export default function Sidebar({ tasks = [], isOpen, onClose }) {
           </NavLink>
 
           <NavLink
-            to="/completed"
+            to="/dashboard/upcoming"
+            className={({ isActive }) => `nav-item ${isActive ? 'active' : ''}`}
+            onClick={onClose}
+          >
+            <div className="nav-item-left">
+              <Calendar size={17} />
+              <span>Upcoming</span>
+            </div>
+            <span className="nav-item-count">{upcomingCount}</span>
+          </NavLink>
+
+          <NavLink
+            to="/dashboard/completed"
             className={({ isActive }) => `nav-item ${isActive ? 'active' : ''}`}
             onClick={onClose}
           >
@@ -130,7 +157,12 @@ export default function Sidebar({ tasks = [], isOpen, onClose }) {
 
         {/* Categories Quick Filter */}
         <div className="sidebar-nav-group">
-          <div className="sidebar-group-title">Categories</div>
+          <div className="sidebar-group-title" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <span>Categories</span>
+            <Link to="/dashboard/categories" onClick={onClose} style={{ fontSize: '11px', textTransform: 'none', color: 'var(--forest-primary)', fontWeight: 600 }}>
+              All
+            </Link>
+          </div>
 
           {CATEGORIES.map((cat) => {
             const count = getCategoryCount(cat.name);
@@ -154,10 +186,49 @@ export default function Sidebar({ tasks = [], isOpen, onClose }) {
           })}
         </div>
 
+        {/* Account & Settings Group */}
+        <div className="sidebar-nav-group" style={{ marginTop: 'auto' }}>
+          <div className="sidebar-group-title">Preferences</div>
+
+          <NavLink
+            to="/dashboard/settings"
+            className={({ isActive }) => `nav-item ${isActive ? 'active' : ''}`}
+            onClick={onClose}
+          >
+            <div className="nav-item-left">
+              <Settings size={17} />
+              <span>Settings</span>
+            </div>
+          </NavLink>
+
+          {/* User profile card & Logout */}
+          {user && (
+            <div className="sidebar-user-block">
+              <div className="user-info-row">
+                <div className="user-avatar-circle">
+                  <UserRound size={15} />
+                </div>
+                <div className="user-name-text">
+                  <span className="user-name-label">{user.name || 'User'}</span>
+                  <span className="user-email-label">{user.email || ''}</span>
+                </div>
+              </div>
+              <button
+                type="button"
+                className="btn-sidebar-logout"
+                onClick={handleLogout}
+                title="Sign out peacefully"
+              >
+                <LogOut size={15} />
+                <span>Sign Out</span>
+              </button>
+            </div>
+          )}
+        </div>
+
         {/* Mindful Footer Note */}
         <div className="sidebar-footer">
-          <p style={{ fontSize: '12px', color: 'var(--text-muted)', lineHeight: '1.4' }}>
-            "Peace comes from within. Do not seek it without."
+          <p style={{ fontSize: '11px', color: 'var(--text-muted)', lineHeight: '1.4' }}>
           </p>
         </div>
       </aside>

@@ -1,9 +1,12 @@
 import React from 'react';
-import { Calendar, Menu, Sparkles, CheckCircle2 } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { Calendar, Menu, UserRound } from 'lucide-react';
 import { getCurrentDateFormatted } from '../utils/taskHelpers';
+import { useAuth } from '../context/AuthContext';
 
-export default function Header({ onToggleSidebar, serverStatus = 'connected' }) {
+export default function Header({ onToggleSidebar }) {
   const currentDate = getCurrentDateFormatted();
+  const { user } = useAuth();
 
   return (
     <header className="sukham-header">
@@ -21,24 +24,23 @@ export default function Header({ onToggleSidebar, serverStatus = 'connected' }) 
           <Calendar size={15} color="var(--forest-primary)" />
           <span>{currentDate}</span>
         </div>
+
+        {user && (
+          <span className="header-user-greeting">
+            Welcome, <strong>{user.name?.split(' ')[0] || user.name}</strong>
+          </span>
+        )}
       </div>
 
       <div className="header-right">
-        <div
-          className={`status-pill ${serverStatus === 'error' || serverStatus === 'disconnected' ? 'offline' : serverStatus === 'connecting' ? 'pending' : ''}`}
-          title={serverStatus === 'connected' ? 'Backend API and MongoDB active' : 'Backend connection issue'}
+        <Link
+          to="/dashboard/settings"
+          className="header-profile-btn"
+          title={user?.name ? `${user.name} — Settings & Profile` : 'Settings & Profile'}
+          aria-label="Settings and Profile"
         >
-          <span
-            className={`status-indicator-dot ${serverStatus === 'error' || serverStatus === 'disconnected' ? 'offline' : serverStatus === 'connecting' ? 'pending' : ''}`}
-          />
-          <span>
-            {serverStatus === 'connected'
-              ? 'Local Engine Active'
-              : serverStatus === 'connecting'
-              ? 'Connecting...'
-              : 'Backend Offline'}
-          </span>
-        </div>
+          <UserRound size={17} />
+        </Link>
       </div>
     </header>
   );

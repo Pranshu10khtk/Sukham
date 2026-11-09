@@ -51,7 +51,6 @@ export default function AllTasks() {
           </div>
           <div>
             <h1 className="view-title">All Tasks</h1>
-            <p className="view-subtitle">Your entire task repository in one clear view</p>
           </div>
         </div>
 
@@ -141,7 +140,7 @@ export default function AllTasks() {
           description={
             selectedCategory !== 'All' || searchQuery
               ? 'Try resetting your filter or search query to see your other intentions.'
-              : 'You have no active tasks. Add a mindful action above to get started.'
+              : ''
           }
           actionLabel={selectedCategory !== 'All' || searchQuery ? 'Clear Filters' : undefined}
           onAction={() => {

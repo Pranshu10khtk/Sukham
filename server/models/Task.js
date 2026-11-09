@@ -53,6 +53,12 @@ const taskSchema = new mongoose.Schema(
       type: Date,
       default: null,
     },
+
+    user: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'User',
+      default: null,
+    },
   },
   {
     timestamps: true,
@@ -60,7 +66,8 @@ const taskSchema = new mongoose.Schema(
 );
 
 // Index to improve search and filter queries
-taskSchema.index({ status: 1, priority: 1, category: 1 });
+taskSchema.index({ user: 1, status: 1, priority: 1, category: 1 });
+taskSchema.index({ user: 1, createdAt: -1 });
 taskSchema.index({ createdAt: -1 });
 
 module.exports = mongoose.model('Task', taskSchema);

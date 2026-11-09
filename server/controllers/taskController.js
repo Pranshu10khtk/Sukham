@@ -17,6 +17,11 @@ exports.getTasks = async (req, res, next) => {
 
     const filter = {};
 
+    // Ensure user can only view their own tasks
+    if (req.user && req.user._id) {
+      filter.user = req.user._id;
+    }
+
     // Validate and apply status filter (prevent object injection)
     if (status && typeof status === 'string' && ALLOWED_STATUSES.includes(status)) {
       filter.status = status;
@@ -74,7 +79,12 @@ exports.getTaskById = async (req, res, next) => {
       });
     }
 
-    const task = await Task.findById(id);
+    const query = { _id: id };
+    if (req.user && req.user._id) {
+      query.user = req.user._id;
+    }
+
+    const task = await Task.findOne(query);
 
     if (!task) {
       return res.status(404).json({
@@ -152,6 +162,7 @@ exports.createTask = async (req, res, next) => {
       status: status || 'pending',
       category: category || 'Personal',
       completedAt: status === 'completed' ? new Date() : null,
+      user: req.user ? req.user._id : null,
     };
 
     const task = await Task.create(taskData);
@@ -188,7 +199,12 @@ exports.updateTask = async (req, res, next) => {
       });
     }
 
-    const existingTask = await Task.findById(id);
+    const query = { _id: id };
+    if (req.user && req.user._id) {
+      query.user = req.user._id;
+    }
+
+    const existingTask = await Task.findOne(query);
     if (!existingTask) {
       return res.status(404).json({
         success: false,
@@ -264,8 +280,8 @@ exports.updateTask = async (req, res, next) => {
       updates.completedAt = null;
     }
 
-    const updatedTask = await Task.findByIdAndUpdate(
-      id,
+    const updatedTask = await Task.findOneAndUpdate(
+      query,
       { $set: updates },
       { new: true, runValidators: true }
     );
@@ -311,7 +327,12 @@ exports.completeTask = async (req, res, next) => {
       });
     }
 
-    const task = await Task.findById(id);
+    const query = { _id: id };
+    if (req.user && req.user._id) {
+      query.user = req.user._id;
+    }
+
+    const task = await Task.findOne(query);
 
     if (!task) {
       return res.status(404).json({
@@ -351,7 +372,12 @@ exports.deleteTask = async (req, res, next) => {
       });
     }
 
-    const task = await Task.findByIdAndDelete(id);
+    const query = { _id: id };
+    if (req.user && req.user._id) {
+      query.user = req.user._id;
+    }
+
+    const task = await Task.findOneAndDelete(query);
 
     if (!task) {
       return res.status(404).json({

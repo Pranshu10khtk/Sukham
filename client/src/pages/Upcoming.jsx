@@ -35,7 +35,7 @@ export default function Upcoming() {
           </div>
           <div>
             <h1 className="view-title">Upcoming</h1>
-            <p className="view-subtitle">Tasks scheduled for future days, ordered by deadline</p>
+
           </div>
         </div>
 
@@ -82,7 +82,7 @@ export default function Upcoming() {
         <EmptyState
           type="empty"
           title="No Upcoming Tasks"
-          description="There are no future deadlines scheduled. Enjoy the open space ahead or add an upcoming action above."
+          description=""
         />
       )}
 

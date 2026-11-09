@@ -33,13 +33,6 @@ function formatNetworkError(err) {
 
 /**
  * Fetch all tasks with optional filters and search
- * @param {Object} [filters={}]
- * @param {string} [filters.status]
- * @param {string} [filters.priority]
- * @param {string} [filters.category]
- * @param {string} [filters.search]
- * @param {string} [filters.sortBy]
- * @param {string} [filters.sortOrder]
  */
 export async function getTasks(filters = {}) {
   const params = new URLSearchParams();
@@ -68,7 +61,11 @@ export async function getTasks(filters = {}) {
 
   try {
     const response = await fetch(url, {
-      headers: { 'Accept': 'application/json' },
+      method: 'GET',
+      credentials: 'include',
+      headers: {
+        Accept: 'application/json',
+      },
     });
 
     if (!response.ok) {
@@ -91,7 +88,11 @@ export async function getTaskById(id) {
 
   try {
     const response = await fetch(`${TASKS_ENDPOINT}/${id}`, {
-      headers: { 'Accept': 'application/json' },
+      method: 'GET',
+      credentials: 'include',
+      headers: {
+        Accept: 'application/json',
+      },
     });
 
     if (!response.ok) {
@@ -113,9 +114,10 @@ export async function createTask(task) {
   try {
     const response = await fetch(TASKS_ENDPOINT, {
       method: 'POST',
+      credentials: 'include',
       headers: {
         'Content-Type': 'application/json',
-        'Accept': 'application/json',
+        Accept: 'application/json',
       },
       body: JSON.stringify(task),
     });
@@ -141,9 +143,10 @@ export async function completeTask(id, completed) {
   try {
     const response = await fetch(`${TASKS_ENDPOINT}/${id}/complete`, {
       method: 'PATCH',
+      credentials: 'include',
       headers: {
         'Content-Type': 'application/json',
-        'Accept': 'application/json',
+        Accept: 'application/json',
       },
       body: JSON.stringify({ completed: Boolean(completed) }),
     });
@@ -169,9 +172,10 @@ export async function updateTask(id, updates) {
   try {
     const response = await fetch(`${TASKS_ENDPOINT}/${id}`, {
       method: 'PUT',
+      credentials: 'include',
       headers: {
         'Content-Type': 'application/json',
-        'Accept': 'application/json',
+        Accept: 'application/json',
       },
       body: JSON.stringify(updates),
     });
@@ -197,7 +201,10 @@ export async function deleteTask(id) {
   try {
     const response = await fetch(`${TASKS_ENDPOINT}/${id}`, {
       method: 'DELETE',
-      headers: { 'Accept': 'application/json' },
+      credentials: 'include',
+      headers: {
+        Accept: 'application/json',
+      },
     });
 
     if (!response.ok) {
@@ -211,4 +218,3 @@ export async function deleteTask(id) {
     throw formatNetworkError(err);
   }
 }
-

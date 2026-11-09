@@ -1,139 +1,83 @@
-import React, { useState, useEffect, useMemo, useCallback } from 'react';
-import Header from '../components/Header';
-import Sidebar from '../components/Sidebar';
+import React, { useState, useEffect, useMemo } from 'react';
 import SummaryCards from '../components/SummaryCards';
 import WhatsNext from '../components/WhatsNext';
-import TaskForm from '../components/TaskForm';
-import TaskFilters from '../components/TaskFilters';
+import TaskForm from '../components/taskForm';
+import TaskFilters from '../components/taskFilters';
 import TaskList from '../components/TaskList';
-import TaskEditModal from '../components/TaskEditModal';
-import { CheckCircle2, X } from 'lucide-react';
+import { useTasks } from '../context/taskContext';
+import { useAuth } from '../context/AuthContext';
 import {
-  getTasks,
-  createTask,
-  updateTask,
-  completeTask,
-  deleteTask,
-} from '../services/taskService';
-import { getTimeOfDayGreeting, isToday, isUpcoming } from '../utils/taskHelpers';
+  getGreeting,
+  getGreetingDisplayName,
+  getMsUntilNextGreeting,
+  isToday,
+  isUpcoming,
+} from '../utils/taskHelpers';
 
 export default function Dashboard() {
-  // Master state
-  const [tasks, setTasks] = useState([]);
-  const [isLoading, setIsLoading] = useState(true);
-  const [isRetrying, setIsRetrying] = useState(false);
-  const [error, setError] = useState(null);
-  const [isSaving, setIsSaving] = useState(false);
-  const [successMessage, setSuccessMessage] = useState(null);
+  const {
+    tasks,
+    isLoading,
+    isRetrying,
+    error,
+    loadTasks,
+    createTask,
+    toggleComplete,
+    deleteTask,
+    openEditModal,
+  } = useTasks();
+
+  const { user } = useAuth();
 
   // Navigation & Filtering
-  const [activeView, setActiveView] = useState('my-day'); // 'my-day' | 'upcoming' | 'all' | 'completed'
+  const [activeView, setActiveView] = useState('all'); // 'my-day' | 'upcoming' | 'all' | 'completed'
   const [selectedCategory, setSelectedCategory] = useState('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
   const [priorityFilter, setPriorityFilter] = useState('all');
   const [sortBy, setSortBy] = useState('createdAt');
 
-  // UI state
-  const [isSidebarOpen, setIsSidebarOpen] = useState(false);
-  const [editingTask, setEditingTask] = useState(null);
-  const [isEditModalOpen, setIsEditModalOpen] = useState(false);
-
-  // Greeting
-  const greeting = getTimeOfDayGreeting();
-
-  // Temporary success alert helper
-  const showSuccess = useCallback((msg) => {
-    setSuccessMessage(msg);
-  }, []);
+  // Dynamic local-time greeting (updates automatically at period boundaries and on focus/visibility)
+  const [greeting, setGreeting] = useState(() => getGreeting());
+  const displayName = getGreetingDisplayName(user?.name);
 
   useEffect(() => {
-    if (!successMessage) return;
-    const timer = setTimeout(() => {
-      setSuccessMessage(null);
-    }, 4000);
-    return () => clearTimeout(timer);
-  }, [successMessage]);
+    let isActive = true;
+    let timeoutId;
 
-  // Load all tasks from backend
-  const loadTasks = useCallback(async (isRetry = false) => {
-    try {
-      if (isRetry) {
-        setIsRetrying(true);
-      } else {
-        setIsLoading(true);
+    const scheduleNextUpdate = () => {
+      clearTimeout(timeoutId);
+      const delay = getMsUntilNextGreeting() + 50;
+      timeoutId = setTimeout(() => {
+        if (!isActive) return;
+        setGreeting(getGreeting());
+        scheduleNextUpdate();
+      }, delay);
+    };
+
+    const syncGreeting = () => {
+      if (!isActive) return;
+      setGreeting(getGreeting());
+      scheduleNextUpdate();
+    };
+
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'visible') {
+        syncGreeting();
       }
-      setError(null);
-      const data = await getTasks();
-      setTasks(data);
-    } catch (err) {
-      setError(err.message || 'Unable to connect to the Sukham backend');
-    } finally {
-      setIsLoading(false);
-      setIsRetrying(false);
-    }
+    };
+
+    scheduleNextUpdate();
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+    window.addEventListener('focus', syncGreeting);
+
+    return () => {
+      isActive = false;
+      clearTimeout(timeoutId);
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+      window.removeEventListener('focus', syncGreeting);
+    };
   }, []);
-
-  useEffect(() => {
-    loadTasks(false);
-  }, [loadTasks]);
-
-  const handleRetry = useCallback(() => {
-    loadTasks(true);
-  }, [loadTasks]);
-
-  // Create Task
-  const handleAddTask = async (taskPayload) => {
-    setIsSaving(true);
-    try {
-      const created = await createTask(taskPayload);
-      setTasks((prev) => [created, ...prev]);
-      showSuccess(`Task "${created.title}" added peacefully.`);
-      return created;
-    } finally {
-      setIsSaving(false);
-    }
-  };
-
-  // Toggle Complete / Reopen
-  const handleToggleComplete = async (task) => {
-    const isCurrentlyComplete = task.status === 'completed';
-    try {
-      const updated = await completeTask(task._id, !isCurrentlyComplete);
-      setTasks((prev) =>
-        prev.map((t) => (t._id === updated._id ? updated : t))
-      );
-      showSuccess(
-        !isCurrentlyComplete
-          ? 'Task completed! Wonderful focus.'
-          : 'Task reopened as pending.'
-      );
-    } catch (err) {
-      setError(`Failed to update status: ${err.message}`);
-    }
-  };
-
-  // Open Edit Modal
-  const handleOpenEdit = (task) => {
-    setEditingTask(task);
-    setIsEditModalOpen(true);
-  };
-
-  // Save Task Edits
-  const handleSaveEdit = async (id, updates) => {
-    const updated = await updateTask(id, updates);
-    setTasks((prev) =>
-      prev.map((t) => (t._id === updated._id ? updated : t))
-    );
-    showSuccess('Task updated successfully.');
-  };
-
-  // Delete Task
-  const handleDeleteTask = async (id) => {
-    await deleteTask(id);
-    setTasks((prev) => prev.filter((t) => t._id !== id));
-    showSuccess('Task removed peacefully.');
-  };
 
   // Reset Filters
   const handleClearFilters = () => {
@@ -148,9 +92,8 @@ export default function Dashboard() {
   const filteredTasks = useMemo(() => {
     return tasks
       .filter((task) => {
-        // 1. Sidebar primary view filter
+        // 1. View filter
         if (activeView === 'my-day') {
-          // My Day shows uncompleted tasks: created today or due today or not due
           const notDone = task.status !== 'completed';
           if (!notDone) return false;
           if (!task.dueDate) return true;
@@ -165,11 +108,10 @@ export default function Dashboard() {
           return task.status === 'completed';
         }
 
-        // 'all' view shows everything
         return true;
       })
       .filter((task) => {
-        // 2. Category filter (from sidebar or dropdown)
+        // 2. Category filter
         if (selectedCategory !== 'all' && task.category !== selectedCategory) {
           return false;
         }
@@ -184,7 +126,7 @@ export default function Dashboard() {
           return false;
         }
 
-        // 5. Search query matching title or description
+        // 5. Search query
         if (searchQuery.trim() !== '') {
           const q = searchQuery.toLowerCase();
           const matchTitle = task.title?.toLowerCase().includes(q);
@@ -195,7 +137,6 @@ export default function Dashboard() {
         return true;
       })
       .sort((a, b) => {
-        // Sorting logic
         if (sortBy === 'dueDate') {
           if (!a.dueDate) return 1;
           if (!b.dueDate) return -1;
@@ -236,113 +177,57 @@ export default function Dashboard() {
     sortBy !== 'createdAt';
 
   return (
-    <div className="sukham-app-layout">
-      {/* Sidebar Navigation */}
-      <Sidebar
-        activeView={activeView}
-        onSelectView={setActiveView}
-        selectedCategory={selectedCategory}
-        onSelectCategory={setSelectedCategory}
+    <div className="view-page dashboard-overview-view">
+      {/* Welcome Greeting */}
+      <section className="welcome-section">
+        <span className="welcome-eyebrow">Your Mindful Workspace</span>
+        <h1 className="welcome-title">
+          {greeting}, {displayName}.
+        </h1>
+        <p className="welcome-subtitle"></p>
+      </section>
+
+      {/* Live Summary Statistics */}
+      <SummaryCards tasks={tasks} />
+
+      {/* What's Next Prioritization */}
+      <WhatsNext
         tasks={tasks}
-        isOpen={isSidebarOpen}
-        onClose={() => setIsSidebarOpen(false)}
+        onCompleteTask={toggleComplete}
+        onEditTask={openEditModal}
       />
 
-      <div className="sukham-main-area">
-        {/* Top Header */}
-        <Header
-          onToggleSidebar={() => setIsSidebarOpen((prev) => !prev)}
-          serverStatus={error ? 'error' : isLoading ? 'connecting' : 'connected'}
-        />
+      {/* Task Creation Form */}
+      <TaskForm onAddTask={createTask} />
 
-        {/* Dashboard Main Container */}
-        <main className="dashboard-container">
-          {/* Success Banner Notification */}
-          {successMessage && (
-            <div className="success-banner" role="status">
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                <CheckCircle2 size={16} style={{ flexShrink: 0 }} />
-                <span>{successMessage}</span>
-              </div>
-              <button
-                type="button"
-                className="close-banner-btn"
-                onClick={() => setSuccessMessage(null)}
-                aria-label="Dismiss notification"
-              >
-                <X size={14} />
-              </button>
-            </div>
-          )}
+      {/* Search, Filter & Sort Controls */}
+      <TaskFilters
+        searchQuery={searchQuery}
+        onSearchChange={setSearchQuery}
+        statusFilter={statusFilter}
+        onStatusChange={setStatusFilter}
+        priorityFilter={priorityFilter}
+        onPriorityChange={setPriorityFilter}
+        categoryFilter={selectedCategory}
+        onCategoryChange={setSelectedCategory}
+        sortBy={sortBy}
+        onSortChange={setSortBy}
+        onClearFilters={handleClearFilters}
+      />
 
-          {/* Welcome Greeting */}
-          <section className="welcome-section">
-            <span className="welcome-eyebrow">Your Mindful Workspace</span>
-            <h1 className="welcome-title">{greeting}. Welcome to your calm space.</h1>
-            <p className="welcome-subtitle">
-              Progress, not perfection. Focus on one intentional task at a time.
-            </p>
-          </section>
-
-          {/* Live Summary Statistics */}
-          <SummaryCards tasks={tasks} />
-
-          {/* What's Next Prioritization */}
-          <WhatsNext
-            tasks={tasks}
-            onCompleteTask={handleToggleComplete}
-            onEditTask={handleOpenEdit}
-          />
-
-          {/* Task Creation Form */}
-          <TaskForm onAddTask={handleAddTask} isSaving={isSaving} />
-
-          {/* Search, Filter & Sort Controls */}
-          <TaskFilters
-            searchQuery={searchQuery}
-            onSearchChange={setSearchQuery}
-            statusFilter={statusFilter}
-            onStatusChange={setStatusFilter}
-            priorityFilter={priorityFilter}
-            onPriorityChange={setPriorityFilter}
-            categoryFilter={selectedCategory}
-            onCategoryChange={setSelectedCategory}
-            sortBy={sortBy}
-            onSortChange={setSortBy}
-            onClearFilters={handleClearFilters}
-          />
-
-          {/* Filtered Task List */}
-          <TaskList
-            tasks={filteredTasks}
-            isLoading={isLoading}
-            isRetrying={isRetrying}
-            error={error}
-            onRetry={handleRetry}
-            onToggleComplete={handleToggleComplete}
-            onEdit={handleOpenEdit}
-            onDelete={handleDeleteTask}
-            hasActiveFilters={hasActiveFilters}
-            onClearFilters={handleClearFilters}
-            viewTitle={viewTitle}
-          />
-        </main>
-
-        {/* Calm Footer */}
-        <footer className="sukham-footer">
-          <p>Sukham — A mindful task manager. Take a breath. You are doing well. ♡</p>
-        </footer>
-      </div>
-
-      {/* Task Edit Modal */}
-      <TaskEditModal
-        task={editingTask}
-        isOpen={isEditModalOpen}
-        onClose={() => {
-          setIsEditModalOpen(false);
-          setEditingTask(null);
-        }}
-        onSave={handleSaveEdit}
+      {/* Filtered Task List */}
+      <TaskList
+        tasks={filteredTasks}
+        isLoading={isLoading}
+        isRetrying={isRetrying}
+        error={error}
+        onRetry={() => loadTasks(true)}
+        onToggleComplete={toggleComplete}
+        onEdit={openEditModal}
+        onDelete={deleteTask}
+        hasActiveFilters={hasActiveFilters}
+        onClearFilters={handleClearFilters}
+        viewTitle={viewTitle}
       />
     </div>
   );

@@ -68,8 +68,8 @@ export default function TaskFilters({
       {/* Filter Selects */}
       <div className="filter-selects-row">
         {/* Status Filter */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-          <span style={{ fontSize: '12px', color: 'var(--text-muted)', fontWeight: 600 }}>Status:</span>
+        <div className="filter-group">
+          <span className="filter-label">Status:</span>
           <select
             className="filter-chip-select"
             value={statusFilter}
@@ -84,8 +84,8 @@ export default function TaskFilters({
         </div>
 
         {/* Priority Filter */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-          <span style={{ fontSize: '12px', color: 'var(--text-muted)', fontWeight: 600 }}>Priority:</span>
+        <div className="filter-group">
+          <span className="filter-label">Priority:</span>
           <select
             className="filter-chip-select"
             value={priorityFilter}
@@ -100,8 +100,8 @@ export default function TaskFilters({
         </div>
 
         {/* Category Filter */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-          <span style={{ fontSize: '12px', color: 'var(--text-muted)', fontWeight: 600 }}>Category:</span>
+        <div className="filter-group">
+          <span className="filter-label">Category:</span>
           <select
             className="filter-chip-select"
             value={categoryFilter}
@@ -118,8 +118,8 @@ export default function TaskFilters({
         </div>
 
         {/* Sort By */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginLeft: 'auto' }}>
-          <span style={{ fontSize: '12px', color: 'var(--text-muted)', fontWeight: 600 }}>Sort by:</span>
+        <div className="filter-group filter-group--sort">
+          <span className="filter-label">Sort by:</span>
           <select
             className="filter-chip-select"
             value={sortBy}

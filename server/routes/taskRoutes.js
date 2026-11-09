@@ -8,6 +8,10 @@ const {
   completeTask,
   deleteTask,
 } = require('../controllers/taskController');
+const { protect } = require('../middleware/authMiddleware');
+
+// All task routes require authentication
+router.use(protect);
 
 // GET /api/tasks - Retrieve all tasks (with filters & search)
 // POST /api/tasks - Create a new task
