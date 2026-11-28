@@ -1,0 +1,20 @@
+{
+  "name": "sukham-workspace",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Sukham Mindful MERN Task Manager with Go TOTP 2FA Service",
+  "scripts": {
+    "client": "npm --prefix client run dev",
+    "server": "npm --prefix server run dev",
+    "otp": "cd otp-service && go run .",
+    "test:unit": "powershell -ExecutionPolicy Bypass -File ./test-all.ps1 -Type unit",
+    "test:component": "powershell -ExecutionPolicy Bypass -File ./test-all.ps1 -Type component",
+    "test:integration": "powershell -ExecutionPolicy Bypass -File ./test-all.ps1 -Type integration",
+    "test:e2e": "powershell -ExecutionPolicy Bypass -File ./test-all.ps1 -Type e2e",
+    "test:performance": "powershell -ExecutionPolicy Bypass -File ./test-all.ps1 -Type performance",
+    "test:regression": "powershell -ExecutionPolicy Bypass -File ./test-all.ps1 -Type regression",
+    "test:security": "powershell -ExecutionPolicy Bypass -File ./test-all.ps1 -Type security",
+    "test:all": "powershell -ExecutionPolicy Bypass -File ./test-all.ps1",
+    "test": "npm run test:all"
+  }
+}
