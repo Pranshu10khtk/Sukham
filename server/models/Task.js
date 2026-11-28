@@ -54,6 +54,21 @@ const taskSchema = new mongoose.Schema(
       default: null,
     },
 
+    reminderAt: {
+      type: Date,
+      default: null,
+    },
+
+    reminderSent: {
+      type: Boolean,
+      default: false,
+    },
+
+    reminderSentAt: {
+      type: Date,
+      default: null,
+    },
+
     user: {
       type: mongoose.Schema.Types.ObjectId,
       ref: 'User',
@@ -65,8 +80,9 @@ const taskSchema = new mongoose.Schema(
   }
 );
 
-// Index to improve search and filter queries
+// Index to improve search, filter queries, and automated reminder scheduling
 taskSchema.index({ user: 1, status: 1, priority: 1, category: 1 });
+taskSchema.index({ status: 1, reminderAt: 1, reminderSent: 1 });
 taskSchema.index({ user: 1, createdAt: -1 });
 taskSchema.index({ createdAt: -1 });
 

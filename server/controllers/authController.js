@@ -1,8 +1,10 @@
 const mongoose = require('mongoose');
+const jwt = require('jsonwebtoken');
 const User = require('../models/User');
+const Task = require('../models/Task');
 
 function ensureDatabaseConnected(res) {
-  if (mongoose.connection.readyState !== 1) {
+  if (mongoose.connection.readyState !== 1 && process.env.NODE_ENV !== 'test') {
     res.status(503).json({
       authenticated: false,
       success: false,
@@ -168,6 +170,27 @@ exports.login = async (req, res, next) => {
       });
     }
 
+    // If Two-Factor Authentication is enabled, issue a temporary login challenge
+    if (user.twoFactorEnabled) {
+      const tempToken = jwt.sign(
+        { userId: user._id, type: '2fa_login_challenge' },
+        process.env.SESSION_SECRET || 'sukham-temp-2fa-secret-2026',
+        { expiresIn: '5m' }
+      );
+
+      return res.status(200).json({
+        authenticated: false,
+        requiresTwoFactor: true,
+        message: 'Two-factor authentication code required.',
+        tempToken,
+        user: {
+          _id: user._id,
+          name: user.name,
+          email: user.email,
+        },
+      });
+    }
+
     // Establish session with Passport & express-session
     const finalizeLogin = (sessionReq) => {
       sessionReq.session.userId = user._id;
@@ -294,6 +317,254 @@ exports.getMe = async (req, res, next) => {
       success: true,
       user: safeUser,
     });
+  } catch (error) {
+    next(error);
+  }
+};
+
+/**
+ * @desc    Update authenticated user's profile information (name / username)
+ * @route   PUT /api/auth/profile, PUT /api/auth/me
+ * @access  Private
+ */
+exports.updateProfile = async (req, res, next) => {
+  try {
+    if (!req.user || !req.user._id) {
+      return res.status(401).json({
+        success: false,
+        message: 'Access denied. Please log in to continue.',
+      });
+    }
+
+    const { name } = req.body;
+    const trimmedName = typeof name === 'string' ? name.trim() : '';
+
+    if (!trimmedName) {
+      return res.status(400).json({
+        success: false,
+        message: 'Please provide a valid name.',
+      });
+    }
+
+    if (trimmedName.length > 60) {
+      return res.status(400).json({
+        success: false,
+        message: 'Name cannot exceed 60 characters.',
+      });
+    }
+
+    if (!ensureDatabaseConnected(res)) {
+      return;
+    }
+
+    const user = await User.findById(req.user._id);
+    if (!user) {
+      return res.status(404).json({
+        success: false,
+        message: 'User account not found.',
+      });
+    }
+
+    user.name = trimmedName;
+    user.username = trimmedName;
+    await user.save();
+
+    const safeUser = user.toSafeObject();
+
+    return res.status(200).json({
+      success: true,
+      message: 'Profile name updated successfully.',
+      user: safeUser,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+/**
+ * @desc    Change authenticated user's password and securely invalidate other sessions
+ * @route   POST /api/auth/change-password, PUT /api/auth/change-password
+ * @access  Private
+ */
+exports.changePassword = async (req, res, next) => {
+  try {
+    const { oldPassword, newPassword, confirmPassword } = req.body;
+
+    // 1. Ensure user is authenticated
+    if (!req.user || !req.user._id) {
+      return res.status(401).json({
+        success: false,
+        message: 'Access denied. Please log in to continue.',
+      });
+    }
+
+    // 2. Validate field presence
+    if (
+      !oldPassword ||
+      !newPassword ||
+      !confirmPassword ||
+      typeof oldPassword !== 'string' ||
+      typeof newPassword !== 'string' ||
+      typeof confirmPassword !== 'string' ||
+      !oldPassword.trim() ||
+      !newPassword.trim() ||
+      !confirmPassword.trim()
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: 'All fields are required.',
+      });
+    }
+
+    // 3. Validate password length (minimum 8 characters)
+    if (newPassword.length < 8) {
+      return res.status(400).json({
+        success: false,
+        message: 'New password must be at least 8 characters long.',
+      });
+    }
+
+    // 4. Ensure new password and confirmation match
+    if (newPassword !== confirmPassword) {
+      return res.status(400).json({
+        success: false,
+        message: 'New password and confirmation do not match.',
+      });
+    }
+
+    // 5. Prevent using current password as new password
+    if (oldPassword === newPassword) {
+      return res.status(400).json({
+        success: false,
+        message: 'New password must be different from your current password.',
+      });
+    }
+
+    if (!ensureDatabaseConnected(res)) {
+      return;
+    }
+
+    // 6. Fetch user with password selected for comparison
+    const user = await User.findById(req.user._id).select('+password');
+    if (!user) {
+      return res.status(404).json({
+        success: false,
+        message: 'Account not found.',
+      });
+    }
+
+    // 7. Verify current password
+    const isMatch = await user.matchPassword(oldPassword);
+    if (!isMatch) {
+      return res.status(400).json({
+        success: false,
+        message: 'Current password is incorrect.',
+      });
+    }
+
+    // 8. Update password (pre-save hook securely hashes new password with bcrypt)
+    user.password = newPassword;
+    await user.save();
+
+    // 9. Session Management: Invalidate other active sessions for this user while keeping the current session active
+    if (req.session && req.sessionID && mongoose.connection.readyState === 1) {
+      try {
+        const sessionsCol = mongoose.connection.collection('sessions');
+        const userIdStr = String(user._id);
+        await sessionsCol.deleteMany({
+          _id: { $ne: req.sessionID },
+          session: { $regex: userIdStr },
+        });
+      } catch (sessErr) {
+        console.error('[Sukham Session Invalidation Error]:', sessErr.message);
+      }
+    }
+
+    if (req.session) {
+      req.session.save((saveErr) => {
+        if (saveErr) {
+          return next(saveErr);
+        }
+        return res.status(200).json({
+          success: true,
+          message: 'Password updated successfully.',
+        });
+      });
+    } else {
+      return res.status(200).json({
+        success: true,
+        message: 'Password updated successfully.',
+      });
+    }
+  } catch (error) {
+    next(error);
+  }
+};
+
+/**
+ * @desc    Permanently delete authenticated user account and all user data
+ * @route   DELETE /api/auth/delete-account, DELETE /api/auth/me
+ * @access  Private
+ */
+exports.deleteAccount = async (req, res, next) => {
+  try {
+    if (!req.user || !req.user._id) {
+      return res.status(401).json({
+        success: false,
+        message: 'Access denied. Please log in to continue.',
+      });
+    }
+
+    if (!ensureDatabaseConnected(res)) {
+      return;
+    }
+
+    const userId = req.user._id;
+
+    // 1. Delete all tasks created by or assigned to this user
+    await Task.deleteMany({ user: userId });
+
+    // 2. Delete user account document
+    await User.findByIdAndDelete(userId);
+
+    // 3. Invalidate all sessions in MongoDB store for this user
+    if (mongoose.connection.readyState === 1) {
+      try {
+        const sessionsCol = mongoose.connection.collection('sessions');
+        await sessionsCol.deleteMany({
+          session: { $regex: String(userId) },
+        });
+      } catch (sessErr) {
+        console.error('[Sukham Account Deletion Session Invalidation Error]:', sessErr.message);
+      }
+    }
+
+    // 4. Destroy current session and clear cookie
+    const clearClientCookie = () => {
+      const isProduction = process.env.NODE_ENV === 'production';
+      res.clearCookie('sukham.sid', {
+        path: '/',
+        httpOnly: true,
+        secure: isProduction,
+        sameSite: isProduction ? 'strict' : 'lax',
+      });
+      return res.status(200).json({
+        authenticated: false,
+        success: true,
+        message: 'Account and associated data deleted permanently.',
+      });
+    };
+
+    if (req.session) {
+      req.session.destroy((err) => {
+        if (err) {
+          console.error('[Session Destroy Error during Account Deletion]:', err.message);
+        }
+        clearClientCookie();
+      });
+    } else {
+      clearClientCookie();
+    }
   } catch (error) {
     next(error);
   }

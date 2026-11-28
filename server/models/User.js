@@ -30,6 +30,47 @@ const userSchema = new mongoose.Schema(
       minlength: [6, 'Password must be at least 6 characters long'],
       select: false, // Do not expose password by default in queries
     },
+    // Two-Factor Authentication (TOTP via Go service)
+    twoFactorEnabled: {
+      type: Boolean,
+      default: false,
+    },
+    twoFactorEnabledAt: {
+      type: Date,
+      default: null,
+    },
+    totpSecretEncrypted: {
+      type: String,
+      default: null,
+      select: false, // Never expose encrypted active secret by default
+    },
+    totpPendingSecretEncrypted: {
+      type: String,
+      default: null,
+      select: false, // Never expose pending secret
+    },
+    recoveryCodes: {
+      type: [
+        {
+          codeHash: { type: String, required: true },
+          used: { type: Boolean, default: false },
+          usedAt: { type: Date, default: null },
+        },
+      ],
+      default: [],
+      select: false, // Never expose recovery code hashes
+    },
+    // Notification & Push Preferences
+    notificationPreferences: {
+      pushEnabled: { type: Boolean, default: true },
+      taskReminders: { type: Boolean, default: true },
+      dueDateReminders: { type: Boolean, default: true },
+      quietHours: {
+        enabled: { type: Boolean, default: false },
+        start: { type: String, default: '22:00' },
+        end: { type: String, default: '07:00' },
+      },
+    },
   },
   {
     timestamps: true,
@@ -77,13 +118,21 @@ userSchema.virtual('hash').get(function () {
   return this.password;
 });
 
-// Safe profile object helper - never exposes password or hash
+// Safe profile object helper - never exposes password or TOTP secrets
 userSchema.methods.toSafeObject = function () {
   return {
     _id: this._id,
     name: this.name,
     username: this.username || this.name,
     email: this.email,
+    twoFactorEnabled: Boolean(this.twoFactorEnabled),
+    twoFactorEnabledAt: this.twoFactorEnabledAt || null,
+    notificationPreferences: this.notificationPreferences || {
+      pushEnabled: true,
+      taskReminders: true,
+      dueDateReminders: true,
+      quietHours: { enabled: false, start: '22:00', end: '07:00' },
+    },
     createdAt: this.createdAt,
     updatedAt: this.updatedAt,
   };

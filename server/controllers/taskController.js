@@ -1,4 +1,5 @@
 const Task = require('../models/Task');
+const Notification = require('../models/Notification');
 const mongoose = require('mongoose');
 
 // Allowed categories matching model enum
@@ -109,7 +110,7 @@ exports.getTaskById = async (req, res, next) => {
  */
 exports.createTask = async (req, res, next) => {
   try {
-    const { title, description, dueDate, priority, status, category } = req.body;
+    const { title, description, dueDate, priority, status, category, reminderAt } = req.body;
 
     // Reject empty or missing titles before db hit
     if (!title || typeof title !== 'string' || title.trim() === '') {
@@ -162,6 +163,9 @@ exports.createTask = async (req, res, next) => {
       status: status || 'pending',
       category: category || 'Personal',
       completedAt: status === 'completed' ? new Date() : null,
+      reminderAt: reminderAt ? new Date(reminderAt) : null,
+      reminderSent: status === 'completed',
+      reminderSentAt: null,
       user: req.user ? req.user._id : null,
     };
 
@@ -212,7 +216,7 @@ exports.updateTask = async (req, res, next) => {
       });
     }
 
-    const allowedFields = ['title', 'description', 'dueDate', 'priority', 'status', 'category'];
+    const allowedFields = ['title', 'description', 'dueDate', 'priority', 'status', 'category', 'reminderAt'];
     const updates = {};
 
     for (const field of allowedFields) {
@@ -273,11 +277,27 @@ exports.updateTask = async (req, res, next) => {
       updates.dueDate = updates.dueDate ? new Date(updates.dueDate) : null;
     }
 
+    if (updates.reminderAt !== undefined) {
+      if (updates.reminderAt) {
+        updates.reminderAt = new Date(updates.reminderAt);
+        updates.reminderSent = false;
+        updates.reminderSentAt = null;
+      } else {
+        updates.reminderAt = null;
+        updates.reminderSent = false;
+        updates.reminderSentAt = null;
+      }
+    }
+
     // Keep completedAt consistent with status
     if (updates.status === 'completed') {
       updates.completedAt = existingTask.completedAt || new Date();
+      updates.reminderSent = true; // Never trigger reminders for completed tasks
     } else if (updates.status && updates.status !== 'completed') {
       updates.completedAt = null;
+      if (existingTask.reminderAt && new Date(existingTask.reminderAt) > new Date()) {
+        updates.reminderSent = false;
+      }
     }
 
     const updatedTask = await Task.findOneAndUpdate(
@@ -343,6 +363,11 @@ exports.completeTask = async (req, res, next) => {
 
     task.status = completed ? 'completed' : 'pending';
     task.completedAt = completed ? new Date() : null;
+    if (completed) {
+      task.reminderSent = true; // Avoid sending reminders for completed tasks
+    } else if (task.reminderAt && new Date(task.reminderAt) > new Date()) {
+      task.reminderSent = false; // Re-arm reminder if reopened and reminder is in the future
+    }
 
     await task.save();
 
@@ -385,6 +410,9 @@ exports.deleteTask = async (req, res, next) => {
         message: 'Task not found',
       });
     }
+
+    // Clean up notifications linked to deleted task
+    await Notification.deleteMany({ task: id });
 
     res.status(200).json({
       success: true,

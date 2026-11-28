@@ -45,6 +45,12 @@ async function startServer() {
     console.warn('[Sukham Server] Express is running, but MongoDB connection is pending.');
   }
 
+  // Initialize automated background reminder scheduler
+  const { startReminderScheduler } = require('./services/reminderScheduler');
+  if (process.env.NODE_ENV !== 'test') {
+    startReminderScheduler();
+  }
+
   return server;
 }
 

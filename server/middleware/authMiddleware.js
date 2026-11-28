@@ -50,8 +50,8 @@ const protect = async (req, res, next) => {
     }
   }
 
-  // Fallback for automated test suites if run without sessions
-  if (process.env.NODE_ENV === 'test') {
+  // Fallback for automated test suites if explicitly enabled
+  if (process.env.NODE_ENV === 'test' && process.env.TEST_BYPASS_AUTH === 'true') {
     req.user = {
       _id: new mongoose.Types.ObjectId('000000000000000000000001'),
       name: 'Test Runner',
