@@ -18,6 +18,7 @@ import Upcoming from './pages/Upcoming';
 import Completed from './pages/Completed';
 import Categories from './pages/Categories';
 import CategoryPage from './pages/CategoryPage';
+import Profile from './pages/Profile';
 import Settings from './pages/Settings';
 
 import './index.css';
@@ -64,6 +65,7 @@ export default function App() {
           <Route path="completed" element={<Completed />} />
           <Route path="categories" element={<Categories />} />
           <Route path="categories/:categoryName" element={<CategoryPage />} />
+          <Route path="profile" element={<Profile />} />
           <Route path="settings" element={<Settings />} />
         </Route>
 
@@ -76,6 +78,8 @@ export default function App() {
           path="/categories/:categoryName"
           element={<Navigate to="/dashboard/categories/:categoryName" replace />}
         />
+        <Route path="/profile" element={<Navigate to="/dashboard/profile" replace />} />
+        <Route path="/settings" element={<Navigate to="/dashboard/settings" replace />} />
 
         {/* Catch-all redirect to Landing */}
         <Route path="*" element={<Navigate to="/" replace />} />
