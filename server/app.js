@@ -5,7 +5,9 @@ const session = require('express-session');
 const { MongoStore } = require('connect-mongo');
 const passport = require('./config/passport');
 const authRoutes = require('./routes/authRoutes');
+const twoFactorRoutes = require('./routes/twoFactorRoutes');
 const taskRoutes = require('./routes/taskRoutes');
+const notificationRoutes = require('./routes/notificationRoutes');
 const healthRoutes = require('./routes/healthRoutes');
 const { notFoundHandler, errorHandler } = require('./middleware/errorHandler');
 
@@ -178,7 +180,10 @@ app.use(passport.session());
 
 // API Routes
 app.use('/api/auth', authRoutes);
+app.use('/api/auth/2fa', twoFactorRoutes);
+app.use('/api/security/totp', twoFactorRoutes);
 app.use('/api/tasks', taskRoutes);
+app.use('/api/notifications', notificationRoutes);
 app.use('/api/health', healthRoutes);
 
 // Fallback & Error Handling Middlewares

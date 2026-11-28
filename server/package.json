@@ -6,7 +6,9 @@
   "scripts": {
     "dev": "nodemon server.js",
     "start": "node server.js",
-    "test": "node --test tests/**/*.test.js"
+    "test": "node --test tests/*.test.js tests/security/*.test.js",
+    "test:integration": "jest --config jest.config.js",
+    "test:security": "node --test tests/security/**/*.test.js"
   },
   "keywords": [
     "mern",
@@ -28,12 +30,16 @@
     "jsonwebtoken": "^9.0.3",
     "mongodb": "^7.8.0",
     "mongoose": "^8.24.7",
+    "node-cron": "^4.6.0",
+    "nodemailer": "^10.6.1",
     "passport": "^0.7.0",
-    "passport-google-oauth20": "^2.0.0"
+    "passport-google-oauth20": "^2.0.0",
+    "web-push": "^4.0.0"
   },
   "devDependencies": {
+    "jest": "^29.7.0",
     "nodemon": "^3.1.11",
-    "supertest": "^7.3.1"
+    "supertest": "^7.3.2"
   },
   "type": "commonjs"
 }
