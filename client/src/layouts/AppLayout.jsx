@@ -65,9 +65,7 @@ export default function AppLayout() {
         </main>
 
         {/* Calm Footer */}
-        <footer className="sukham-footer">
-          <p>Sukham — A mindful task manager. Take a breath. You are doing well. ♡</p>
-        </footer>
+        <footer className="sukham-footer" />
       </div>
 
       {/* Reusable Task Edit Modal */}

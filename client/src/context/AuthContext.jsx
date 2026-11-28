@@ -4,6 +4,7 @@ import {
   login as loginService,
   signup as signupService,
   logout as logoutService,
+  verifyTwoFactorLogin,
 } from '../services/authService';
 
 const AuthContext = createContext(null);
@@ -37,6 +38,18 @@ export function AuthProvider({ children }) {
   // Authenticate user with credentials & update context
   const login = async (credentials) => {
     const response = await loginService(credentials);
+    if (response.requiresTwoFactor) {
+      // 2FA challenge required; user is not yet fully authenticated
+      return response;
+    }
+    const loggedInUser = response.user || response;
+    setUser(loggedInUser);
+    return response;
+  };
+
+  // Complete Two-Factor Authentication login challenge
+  const completeTwoFactorLogin = async ({ tempToken, code }) => {
+    const response = await verifyTwoFactorLogin({ tempToken, code });
     const loggedInUser = response.user || response;
     setUser(loggedInUser);
     return response;
@@ -65,6 +78,7 @@ export function AuthProvider({ children }) {
     loading,
     isAuthenticated: Boolean(user),
     login,
+    completeTwoFactorLogin,
     register,
     signup,
     logout,

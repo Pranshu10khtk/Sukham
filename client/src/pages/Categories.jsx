@@ -68,10 +68,16 @@ export default function Categories() {
       <div className="categories-grid">
         {CATEGORIES_METADATA.map((cat) => {
           const categoryTasks = tasks.filter((t) => t.category === cat.name);
-          const activeCount = categoryTasks.filter((t) => t.status !== 'completed').length;
+          const activeTasks = categoryTasks.filter((t) => t.status !== 'completed');
+          const activeCount = activeTasks.length;
           const completedCount = categoryTasks.filter((t) => t.status === 'completed').length;
           const total = categoryTasks.length;
           const completionPct = total > 0 ? Math.round((completedCount / total) * 100) : 0;
+
+          // Priority breakdown for active tasks in this category
+          const highCount = activeTasks.filter((t) => (t.priority || 'medium').toLowerCase() === 'high').length;
+          const medCount = activeTasks.filter((t) => (t.priority || 'medium').toLowerCase() === 'medium').length;
+          const lowCount = activeTasks.filter((t) => (t.priority || 'medium').toLowerCase() === 'low').length;
 
           return (
             <div key={cat.name} className="category-card-item">
@@ -111,6 +117,22 @@ export default function Categories() {
                     backgroundColor: cat.color,
                   }}
                 />
+              </div>
+
+              {/* Priority Section */}
+              <div className="cat-card-priority-row" aria-label={`Priority breakdown for ${cat.name}`}>
+                <span className="cat-card-priority-title">Priority</span>
+                <div className="cat-card-priority-badges">
+                  <span className="cat-priority-badge high" title={`${highCount} high priority tasks`}>
+                    High {highCount}
+                  </span>
+                  <span className="cat-priority-badge medium" title={`${medCount} medium priority tasks`}>
+                    Med {medCount}
+                  </span>
+                  <span className="cat-priority-badge low" title={`${lowCount} low priority tasks`}>
+                    Low {lowCount}
+                  </span>
+                </div>
               </div>
 
               <Link

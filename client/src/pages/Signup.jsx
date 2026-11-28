@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { User, Mail, Lock, ArrowRight, AlertCircle, Sparkles, Check } from 'lucide-react';
+import { User, Mail, Lock, ArrowRight, AlertCircle, Sparkles, Check, Eye, EyeOff } from 'lucide-react';
 import SukhamLogo from '../components/SukhamLogo';
 import { useAuth } from '../context/AuthContext';
 
@@ -13,6 +13,7 @@ export default function Signup() {
     email: '',
     password: '',
   });
+  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState(null);
   const [isLoading, setIsLoading] = useState(false);
 
@@ -147,15 +148,24 @@ export default function Signup() {
                 <input
                   id="signup-password"
                   name="password"
-                  type="password"
+                  type={showPassword ? 'text' : 'password'}
                   autoComplete="new-password"
                   required
                   placeholder="At least 6 characters"
                   value={formData.password}
                   onChange={handleChange}
-                  className="auth-input"
+                  className="auth-input has-toggle"
                   disabled={isLoading}
                 />
+                <button
+                  type="button"
+                  className="auth-password-toggle"
+                  onClick={() => setShowPassword((prev) => !prev)}
+                  aria-label={showPassword ? 'Hide password' : 'Show password'}
+                  title={showPassword ? 'Hide password' : 'Show password'}
+                >
+                  {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                </button>
               </div>
               <span className="form-hint">
                 Must be at least 6 characters long.
@@ -195,8 +205,7 @@ export default function Signup() {
 
         {/* Calm Note */}
         <div className="auth-peace-note text-center">
-          <Sparkles size={14} color="var(--forest-primary)" />
-          <span>"Progress, not perfection. One deliberate step at a time."</span>
+          
         </div>
       </div>
     </div>

@@ -189,7 +189,6 @@ export default function Landing() {
               </div>
 
               <div className="preview-greeting">
-                <h3>Good morning. Take a breath.</h3>
                 <p>3 peaceful intentions scheduled for today</p>
               </div>
 
@@ -357,21 +356,10 @@ export default function Landing() {
             </div>
             <span className="section-eyebrow">OUR PHILOSOPHY</span>
             <h2 className="philosophy-quote">You don't have to do it all.</h2>
-            <p className="section-subtitle">
-              A little more clarity. A little less pressure.
-            </p>
+            
             <div className="philosophy-text">
               <p>
-                Sukham (सुखम्) is about finding ease in the way we live and work.
-              </p>
-              <p>
-                We believe productivity shouldn't mean filling every moment of your day. It's about knowing what matters, making time for it, and being okay with the things that can wait.
-              </p>
-              <p>
-                That's why we built Sukham — a simple place to organize your day, focus on what matters, and take things one step at a time.
-              </p>
-              <p>
-                Because a good day isn't about doing everything. It's about making progress in your own way.
+                A little more clarity. A little less pressure.
               </p>
             </div>
             <div className="philosophy-cta">

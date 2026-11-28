@@ -33,7 +33,6 @@ export default function Completed() {
           </div>
           <div>
             <h1 className="view-title">Completed Tasks</h1>
-            <p className="view-subtitle">Accomplished milestones. Uncheck any task to reopen it.</p>
           </div>
         </div>
 
