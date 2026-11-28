@@ -50,9 +50,6 @@ export default function SummaryCards({ tasks = [] }) {
           </div>
         </div>
         <div className="summary-card-value">{stats.completed}</div>
-        <div style={{ fontSize: '12px', color: 'var(--text-muted)' }}>
-          Accomplished milestones
-        </div>
       </div>
 
       {/* High Priority Tasks Card */}

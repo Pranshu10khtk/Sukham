@@ -8,7 +8,8 @@ export default function TaskForm({ defaultCategory = 'Personal', inputRef }) {
   const { createTask } = useTasks();
   const [title, setTitle] = useState('');
   const [category, setCategory] = useState(defaultCategory);
-  const [dueDate, setDueDate] = useState('');
+  const [priority, setPriority] = useState('medium');
+  const [reminderAt, setReminderAt] = useState('');
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState('');
 
@@ -39,13 +40,16 @@ export default function TaskForm({ defaultCategory = 'Personal', inputRef }) {
       await createTask({
         title: trimmedTitle,
         category,
-        dueDate: dueDate ? new Date(dueDate).toISOString() : null,
+        priority,
+        dueDate: reminderAt ? new Date(reminderAt).toISOString() : null,
+        reminderAt: reminderAt ? new Date(reminderAt).toISOString() : null,
       });
 
       // Reset form fields
       setTitle('');
-      setDueDate('');
+      setReminderAt('');
       setCategory(defaultCategory || 'Personal');
+      setPriority('medium');
       setError('');
     } catch (err) {
       setError(err.message || 'Failed to create task');
@@ -88,15 +92,28 @@ export default function TaskForm({ defaultCategory = 'Personal', inputRef }) {
             ))}
           </select>
 
-          {/* Optional Due Date Input */}
-          <div className="task-date-wrapper">
+          {/* Priority Dropdown */}
+          <select
+            className="task-select-input task-priority-select"
+            value={priority}
+            onChange={(e) => setPriority(e.target.value)}
+            aria-label="Select priority"
+            disabled={isSaving}
+          >
+            <option value="high">High Priority</option>
+            <option value="medium">Medium Priority</option>
+            <option value="low">Low Priority</option>
+          </select>
+
+          {/* Due Date and Time (Optional) */}
+          <div className="task-date-wrapper" title="Due date and time (optional)">
             <input
-              type="date"
-              className="task-date-input"
-              value={dueDate}
-              onChange={(e) => setDueDate(e.target.value)}
-              aria-label="Due date (optional)"
-              title="Due date (optional)"
+              type="datetime-local"
+              className="task-date-input task-reminder-input"
+              value={reminderAt}
+              onChange={(e) => setReminderAt(e.target.value)}
+              aria-label="Due date and time (optional)"
+              title="Due date and time (optional)"
               disabled={isSaving}
             />
           </div>

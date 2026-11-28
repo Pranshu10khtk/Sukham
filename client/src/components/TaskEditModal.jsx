@@ -17,6 +17,7 @@ export default function TaskEditModal({ task, isOpen, onClose, onSave }) {
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [dueDate, setDueDate] = useState('');
+  const [reminderAt, setReminderAt] = useState('');
   const [priority, setPriority] = useState('medium');
   const [category, setCategory] = useState('Personal');
   const [status, setStatus] = useState('pending');
@@ -28,6 +29,14 @@ export default function TaskEditModal({ task, isOpen, onClose, onSave }) {
       setTitle(task.title || '');
       setDescription(task.description || '');
       setDueDate(task.dueDate ? new Date(task.dueDate).toISOString().split('T')[0] : '');
+      if (task.reminderAt) {
+        const d = new Date(task.reminderAt);
+        const pad = (n) => String(n).padStart(2, '0');
+        const formatted = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+        setReminderAt(formatted);
+      } else {
+        setReminderAt('');
+      }
       setPriority(task.priority || 'medium');
       setCategory(task.category || 'Personal');
       setStatus(task.status || 'pending');
@@ -69,6 +78,7 @@ export default function TaskEditModal({ task, isOpen, onClose, onSave }) {
         title: trimmedTitle,
         description: description.trim(),
         dueDate: dueDate ? new Date(dueDate).toISOString() : null,
+        reminderAt: reminderAt ? new Date(reminderAt).toISOString() : null,
         priority,
         category,
         status,
@@ -184,6 +194,34 @@ export default function TaskEditModal({ task, isOpen, onClose, onSave }) {
                     </option>
                   ))}
                 </select>
+              </div>
+            </div>
+
+            {/* Push Notification Reminder */}
+            <div className="form-group">
+              <label htmlFor="edit-task-reminder" className="form-label">
+                Reminder (Push Notification)
+              </label>
+              <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+                <input
+                  id="edit-task-reminder"
+                  type="datetime-local"
+                  className="form-control-input"
+                  value={reminderAt}
+                  onChange={(e) => setReminderAt(e.target.value)}
+                  disabled={isSaving}
+                />
+                {reminderAt && (
+                  <button
+                    type="button"
+                    className="btn-secondary"
+                    onClick={() => setReminderAt('')}
+                    title="Clear reminder"
+                    style={{ padding: '6px 12px', fontSize: '12px', whiteSpace: 'nowrap' }}
+                  >
+                    Clear
+                  </button>
+                )}
               </div>
             </div>
 

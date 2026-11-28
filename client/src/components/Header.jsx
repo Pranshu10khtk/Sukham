@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { Calendar, Menu, UserRound } from 'lucide-react';
 import { getCurrentDateFormatted } from '../utils/taskHelpers';
 import { useAuth } from '../context/AuthContext';
+import NotificationBell from './NotificationBell';
 
 export default function Header({ onToggleSidebar }) {
   const currentDate = getCurrentDateFormatted();
@@ -33,13 +34,14 @@ export default function Header({ onToggleSidebar }) {
       </div>
 
       <div className="header-right">
+        <NotificationBell />
         <Link
-          to="/dashboard/settings"
+          to="/dashboard/profile"
           className="header-profile-btn"
-          title={user?.name ? `${user.name} — Settings & Profile` : 'Settings & Profile'}
-          aria-label="Settings and Profile"
+          title={user?.name ? `${user.name} — Profile` : 'Profile'}
+          aria-label="Profile"
         >
-          <UserRound size={17} />
+          <UserRound size={18} />
         </Link>
       </div>
     </header>

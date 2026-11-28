@@ -22,9 +22,6 @@ export default function WhatsNext({ tasks = [], onCompleteTask, onEditTask }) {
             <div style={{ fontWeight: 600, color: 'var(--text-main)', fontSize: '14px' }}>
               All caught up!
             </div>
-            <p style={{ fontSize: '13px', color: 'var(--text-muted)' }}>
-              No urgent or overdue tasks require immediate attention right now. Take a deep breath.
-            </p>
           </div>
         </div>
       </section>
