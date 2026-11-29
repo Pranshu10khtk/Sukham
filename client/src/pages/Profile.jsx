@@ -8,7 +8,6 @@ import {
   Check,
   Mail,
   Calendar,
-  Sparkles,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { updateProfile as updateProfileService } from '../services/authService';
@@ -211,14 +210,6 @@ export default function Profile() {
               <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                 <Mail size={14} color="var(--text-light)" />
                 <span className="field-value">{user?.email || '—'}</span>
-              </div>
-            </div>
-
-            <div className="settings-field">
-              <span className="field-label">Account Plan</span>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                <Sparkles size={14} color="var(--forest-primary)" />
-                <span className="field-value" style={{ fontWeight: 600 }}>Mindful Traveler</span>
               </div>
             </div>
 
