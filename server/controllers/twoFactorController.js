@@ -213,6 +213,7 @@ exports.verifyLogin = async (req, res, next) => {
 
     let isVerified = false;
     let usedRecoveryCode = false;
+    let otpServiceError = null;
 
     // 1. If 6-digit numeric, try TOTP via Go service
     if (/^\d{6}$/.test(trimmedCode)) {
@@ -224,6 +225,7 @@ exports.verifyLogin = async (req, res, next) => {
         }
       } catch (err) {
         console.error('[2FA Verify Error]:', err.message);
+        otpServiceError = err.message;
       }
     }
 
@@ -237,6 +239,16 @@ exports.verifyLogin = async (req, res, next) => {
     }
 
     if (!isVerified) {
+      if (otpServiceError) {
+        return res.status(503).json({
+          success: false,
+          message:
+            otpServiceError.includes('timed out') || otpServiceError.includes('unreachable')
+              ? 'The Two-Factor OTP service is waking up or unreachable. Please wait a moment and try again, or use a backup recovery code.'
+              : `Authentication error: ${otpServiceError}`,
+        });
+      }
+
       return res.status(400).json({
         success: false,
         message: 'Invalid code. Please check your authenticator code or recovery code and try again.',

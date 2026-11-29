@@ -65,7 +65,7 @@ async function generateSetup({ accountName, issuer = 'Sukham' }) {
   const url = `${getOtpServiceUrl()}/setup`;
   try {
     const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 5000);
+    const timeoutId = setTimeout(() => controller.abort(), 15000);
 
     const res = await fetch(url, {
       method: 'POST',
@@ -97,7 +97,7 @@ async function generateSetup({ accountName, issuer = 'Sukham' }) {
       throw new Error('Connection to Go OTP service timed out. Please try again.');
     }
     if (error.code === 'ECONNREFUSED' || error.message.includes('fetch failed')) {
-      throw new Error('Go OTP service is unreachable on port 8081. Please ensure "otp-service" is running.');
+      throw new Error(`Go OTP service is unreachable at ${getOtpServiceUrl()}. Please verify the service is running and OTP_SERVICE_URL is set.`);
     }
     throw error;
   }
@@ -114,7 +114,7 @@ async function verifyOTP({ secret, code }) {
   const url = `${getOtpServiceUrl()}/verify`;
   try {
     const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 5000);
+    const timeoutId = setTimeout(() => controller.abort(), 15000);
 
     const res = await fetch(url, {
       method: 'POST',
@@ -142,7 +142,7 @@ async function verifyOTP({ secret, code }) {
       throw new Error('Connection to Go OTP service timed out during verification.');
     }
     if (error.code === 'ECONNREFUSED' || error.message.includes('fetch failed')) {
-      throw new Error('Go OTP service is unreachable on port 8081. Please ensure "otp-service" is running.');
+      throw new Error(`Go OTP service is unreachable at ${getOtpServiceUrl()}. Please verify the service is running and OTP_SERVICE_URL is set.`);
     }
     throw error;
   }
