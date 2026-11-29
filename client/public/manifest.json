@@ -1,11 +1,12 @@
 {
+  "id": "/",
   "name": "Sukham — Mindful Task Manager",
   "short_name": "Sukham",
   "description": "A calm, mindful productivity task manager built for focused and intentional living.",
   "start_url": "/dashboard",
   "scope": "/",
   "display": "standalone",
-  "orientation": "portrait-primary",
+  "orientation": "any",
   "background_color": "#F8F7F0",
   "theme_color": "#315C45",
   "categories": ["productivity", "lifestyle"],
@@ -31,6 +32,32 @@
       "src": "/apple-touch-icon.png",
       "sizes": "180x180",
       "type": "image/png"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "My Day",
+      "short_name": "My Day",
+      "description": "Focus on today's mindful tasks",
+      "url": "/dashboard/my-day",
+      "icons": [
+        {
+          "src": "/icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    },
+    {
+      "name": "All Tasks",
+      "short_name": "Tasks",
+      "description": "View all intentional tasks",
+      "url": "/dashboard/tasks",
+      "icons": [
+        {
+          "src": "/icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
     }
   ]
 }

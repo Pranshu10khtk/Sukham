@@ -69,8 +69,9 @@ let inFlightMePromise = null;
 /**
  * Fetch current authenticated user from server session (/api/auth/me)
  * Uses in-flight deduplication to avoid redundant concurrent requests
+ * Retries on transient network disconnects (e.g. Render cold start or desktop launch handshake)
  */
-export async function getCurrentUser() {
+export async function getCurrentUser(retriesLeft = 1) {
   if (inFlightMePromise) {
     return inFlightMePromise;
   }
@@ -86,13 +87,19 @@ export async function getCurrentUser() {
       });
 
       if (!res.ok) {
-        // 401 Unauthorized is the normal status for unauthenticated guests
+        // 401 Unauthorized is the normal status for unauthenticated guests (do not retry)
         return null;
       }
 
       const data = await res.json();
       return data.user || null;
     } catch {
+      // Transient network failure (e.g. backend spin-up or network lag during desktop launch)
+      if (retriesLeft > 0) {
+        await new Promise((resolve) => setTimeout(resolve, 1500));
+        inFlightMePromise = null;
+        return getCurrentUser(retriesLeft - 1);
+      }
       return null;
     } finally {
       inFlightMePromise = null;

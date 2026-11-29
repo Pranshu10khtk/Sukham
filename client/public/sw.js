@@ -1,27 +1,110 @@
 /**
  * Sukham Service Worker
- * Handles Progressive Web App (PWA) lifecycle, Web Push events, and notification interaction.
+ * Handles Progressive Web App (PWA) lifecycle, offline/navigation resilience,
+ * Web Push events, and notification interaction.
  */
 
-const CACHE_NAME = 'sukham-pwa-v1';
+const CACHE_NAME = 'sukham-pwa-v2';
 
-// Install event - activate service worker immediately
+// Core assets to precache for instant startup and navigation resilience
+const PRECACHE_ASSETS = [
+  '/',
+  '/index.html',
+  '/manifest.json',
+  '/favicon.svg',
+  '/icon-192.png',
+  '/icon-512.png',
+];
+
+// Install event - precache core shell assets and activate immediately
 self.addEventListener('install', (event) => {
-  self.skipWaiting();
+  event.waitUntil(
+    caches
+      .open(CACHE_NAME)
+      .then((cache) => {
+        return cache.addAll(PRECACHE_ASSETS).catch((err) => {
+          console.warn('[Sukham SW] Precache warning:', err);
+        });
+      })
+      .then(() => self.skipWaiting())
+  );
 });
 
-// Activate event - claim all open clients immediately
+// Activate event - claim all open clients and purge older caches
 self.addEventListener('activate', (event) => {
   event.waitUntil(
-    clients.claim().then(() => {
-      // Clean up older caches if necessary
-      return caches.keys().then((cacheNames) => {
+    Promise.all([
+      self.clients.claim(),
+      caches.keys().then((cacheNames) => {
         return Promise.all(
           cacheNames
             .filter((name) => name !== CACHE_NAME)
             .map((name) => caches.delete(name))
         );
-      });
+      }),
+    ])
+  );
+});
+
+// Fetch event listener - handle navigation fallback and asset caching
+self.addEventListener('fetch', (event) => {
+  const { request } = event;
+
+  // Only handle GET requests
+  if (request.method !== 'GET') {
+    return;
+  }
+
+  const url = new URL(request.url);
+
+  // Never intercept or cache API requests or external backend endpoints
+  if (url.origin !== self.location.origin || url.pathname.startsWith('/api/')) {
+    return;
+  }
+
+  // 1. Navigation requests (PWA desktop launch, direct URL access, refresh)
+  // Network-First with cached index.html fallback to eliminate 404s
+  if (request.mode === 'navigate') {
+    event.respondWith(
+      fetch(request)
+        .then((networkResponse) => {
+          if (networkResponse && networkResponse.status === 200) {
+            // Update cache with fresh index.html
+            const responseClone = networkResponse.clone();
+            caches.open(CACHE_NAME).then((cache) => {
+              cache.put('/index.html', responseClone);
+            });
+            return networkResponse;
+          }
+
+          // If network returned 404 or error status on a SPA route, fall back to index.html
+          return caches.match('/index.html').then((cached) => cached || networkResponse);
+        })
+        .catch(() => {
+          // If offline or network connection interrupted on desktop wake, serve cached shell
+          return caches.match('/index.html');
+        })
+    );
+    return;
+  }
+
+  // 2. Static assets (images, styles, scripts, fonts)
+  // Cache-First with background revalidation (stale-while-revalidate)
+  event.respondWith(
+    caches.match(request).then((cachedResponse) => {
+      if (cachedResponse) {
+        // Asynchronously revalidate cache in background
+        fetch(request)
+          .then((networkResponse) => {
+            if (networkResponse && networkResponse.status === 200) {
+              caches.open(CACHE_NAME).then((cache) => cache.put(request, networkResponse));
+            }
+          })
+          .catch(() => {});
+        return cachedResponse;
+      }
+
+      return fetch(request);
     })
   );
 });
