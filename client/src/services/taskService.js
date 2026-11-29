@@ -1,5 +1,6 @@
-const API_BASE = (import.meta.env.VITE_API_URL || '/api').replace(/\/+$/, '');
-const TASKS_ENDPOINT = `${API_BASE}/tasks`;
+import { API_BASE_URL } from './apiConfig';
+
+const TASKS_ENDPOINT = `${API_BASE_URL}/tasks`;
 
 /**
  * Helper to safely extract error message from API response
@@ -25,7 +26,7 @@ function formatNetworkError(err) {
 
   if (isNetworkFailure) {
     return new Error(
-      'Unable to connect to the Sukham backend server. Please check if the server is running on port 5000.'
+      'Unable to connect to the Sukham backend server. Please verify the backend service is running and accessible.'
     );
   }
   return err;

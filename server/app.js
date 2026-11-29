@@ -16,7 +16,7 @@ const app = express();
 const isProduction = process.env.NODE_ENV === 'production';
 
 // Trust first proxy in production (for secure cookies behind reverse proxies/render/railway/vercel)
-if (isProduction) {
+if (isProduction || process.env.RENDER) {
   app.set('trust proxy', 1);
 }
 
@@ -26,6 +26,7 @@ const allowedOrigins = [
   'http://127.0.0.1:5173',
   'http://localhost:3000',
   'http://127.0.0.1:3000',
+  'https://sukham-khaki.vercel.app',
   ...(process.env.CLIENT_URL ? process.env.CLIENT_URL.split(',').map((u) => u.trim()) : []),
 ];
 
@@ -35,10 +36,11 @@ app.use(
       // Allow requests with no origin (like mobile apps, curl, or server-to-server)
       if (!origin) return callback(null, true);
 
-      // Check explicit allowed origins or any local development origin
+      // Check explicit allowed origins, local dev origins, or any Vercel deployment preview/production
       const isAllowed =
         allowedOrigins.includes(origin) ||
-        /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin);
+        /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin) ||
+        /^https:\/\/([a-zA-Z0-9-]+\.)*vercel\.app$/.test(origin);
 
       if (isAllowed) {
         return callback(null, true);
@@ -168,7 +170,7 @@ app.use(
     cookie: {
       httpOnly: true, // Prevents XSS script access
       secure: isProduction, // HTTPS only in production
-      sameSite: isProduction ? 'strict' : 'lax', // CSRF protection
+      sameSite: isProduction ? 'none' : 'lax', // 'none' required for cross-domain cookie exchange between Vercel and Render
       maxAge: 14 * 24 * 60 * 60 * 1000, // 14 days in milliseconds
     },
   })
@@ -185,6 +187,7 @@ app.use('/api/security/totp', twoFactorRoutes);
 app.use('/api/tasks', taskRoutes);
 app.use('/api/notifications', notificationRoutes);
 app.use('/api/health', healthRoutes);
+app.use('/health', healthRoutes);
 
 // Fallback & Error Handling Middlewares
 app.use(notFoundHandler);

@@ -3,8 +3,9 @@
  */
 
 import axios from 'axios';
+import { API_BASE_URL } from './apiConfig';
 
-const API_BASE = '/api/notifications';
+const API_BASE = `${API_BASE_URL}/notifications`;
 
 /**
  * Converts VAPID Base64 public key string to a Uint8Array required by PushManager
@@ -68,7 +69,7 @@ export async function registerServiceWorker() {
  * Fetch VAPID public key from the backend API
  */
 export async function fetchVapidPublicKey() {
-  const res = await axios.get(`${API_BASE}/vapid-public-key`);
+  const res = await axios.get(`${API_BASE}/vapid-public-key`, { withCredentials: true });
   return res.data?.publicKey || '';
 }
 

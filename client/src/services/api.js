@@ -1,12 +1,13 @@
-const API_BASE = (import.meta.env.VITE_API_URL || '/api').replace(/\/+$/, '');
+import { API_BASE_URL } from './apiConfig';
 
 /**
  * Check backend health & database connectivity
  */
 export async function getHealthStatus() {
   try {
-    const res = await fetch(`${API_BASE}/health`, {
+    const res = await fetch(`${API_BASE_URL}/health`, {
       headers: { Accept: 'application/json' },
+      credentials: 'include',
     });
     if (!res.ok) {
       const errorData = await res.json().catch(() => ({}));
@@ -19,7 +20,7 @@ export async function getHealthStatus() {
       /failed to fetch|networkerror|load failed/i.test(error?.message || '');
 
     if (isNetworkError) {
-      throw new Error('Unable to connect to backend server. Please verify Express is running on port 5000.');
+      throw new Error('Unable to connect to backend server. Please verify the backend service is running and accessible.');
     }
     throw new Error(error.message || 'Unable to connect to backend server');
   }

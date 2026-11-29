@@ -1,6 +1,7 @@
-const API_BASE = (import.meta.env.VITE_API_URL || '/api').replace(/\/+$/, '');
-const AUTH_ENDPOINT = `${API_BASE}/auth`;
-const TOTP_ENDPOINT = `${API_BASE}/security/totp`;
+import { API_BASE_URL } from './apiConfig';
+
+const AUTH_ENDPOINT = `${API_BASE_URL}/auth`;
+const TOTP_ENDPOINT = `${API_BASE_URL}/security/totp`;
 
 /**
  * Register a new user with email & password
