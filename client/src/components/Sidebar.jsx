@@ -6,6 +6,7 @@ import {
   Calendar,
   Layers,
   CheckCircle2,
+  StickyNote,
   Tag,
   Settings,
   LogOut,
@@ -152,6 +153,17 @@ export default function Sidebar({ tasks = [], isOpen, onClose }) {
               <span>Completed</span>
             </div>
             <span className="nav-item-count">{completedCount}</span>
+          </NavLink>
+
+          <NavLink
+            to="/dashboard/notes"
+            className={({ isActive }) => `nav-item ${isActive ? 'active' : ''}`}
+            onClick={onClose}
+          >
+            <div className="nav-item-left">
+              <StickyNote size={17} />
+              <span>Notes</span>
+            </div>
           </NavLink>
         </div>
 

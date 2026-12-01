@@ -1,4 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
+import { Link } from 'react-router-dom';
+import { Pin } from 'lucide-react';
 import SummaryCards from '../components/SummaryCards';
 import WhatsNext from '../components/WhatsNext';
 import TaskForm from '../components/taskForm';
@@ -180,11 +182,21 @@ export default function Dashboard() {
     <div className="view-page dashboard-overview-view">
       {/* Welcome Greeting */}
       <section className="welcome-section">
-        <span className="welcome-eyebrow">Your Mindful Workspace</span>
-        <h1 className="welcome-title">
-          {greeting}, {displayName}.
-        </h1>
-        <p className="welcome-subtitle"></p>
+        <div className="welcome-copy">
+          <span className="welcome-eyebrow">Your Mindful Workspace</span>
+          <h1 className="welcome-title">
+            {greeting}, {displayName}.
+          </h1>
+          <p className="welcome-subtitle"></p>
+        </div>
+        <Link
+          to="/dashboard/notes"
+          className="btn-secondary dashboard-notes-button"
+          aria-label="Open Notes"
+        >
+          <Pin size={15} />
+          <span>Notes</span>
+        </Link>
       </section>
 
       {/* Live Summary Statistics */}

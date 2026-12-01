@@ -20,6 +20,7 @@ import Categories from './pages/Categories';
 import CategoryPage from './pages/CategoryPage';
 import Profile from './pages/Profile';
 import Settings from './pages/Settings';
+import Notes from './pages/Notes';
 
 import './index.css';
 
@@ -63,6 +64,7 @@ export default function App() {
           <Route path="tasks" element={<AllTasks />} />
           <Route path="upcoming" element={<Upcoming />} />
           <Route path="completed" element={<Completed />} />
+          <Route path="notes" element={<Notes />} />
           <Route path="categories" element={<Categories />} />
           <Route path="categories/:categoryName" element={<CategoryPage />} />
           <Route path="profile" element={<Profile />} />
@@ -74,6 +76,7 @@ export default function App() {
         <Route path="/tasks" element={<Navigate to="/dashboard/tasks" replace />} />
         <Route path="/upcoming" element={<Navigate to="/dashboard/upcoming" replace />} />
         <Route path="/completed" element={<Navigate to="/dashboard/completed" replace />} />
+        <Route path="/notes" element={<Navigate to="/dashboard/notes" replace />} />
         <Route
           path="/categories/:categoryName"
           element={<Navigate to="/dashboard/categories/:categoryName" replace />}

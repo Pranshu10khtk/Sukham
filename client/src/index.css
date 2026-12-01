@@ -390,8 +390,22 @@ textarea:focus-visible {
 /* Welcome Section */
 .welcome-section {
   display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+}
+
+.welcome-copy {
+  display: flex;
+  flex: 1 1 280px;
   flex-direction: column;
   gap: 8px;
+  min-width: 0;
+}
+
+.dashboard-notes-button {
+  flex-shrink: 0;
 }
 
 .welcome-eyebrow {
@@ -655,6 +669,288 @@ textarea:focus-visible {
   white-space: nowrap;
 }
 
+/* Important Notes */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.notes-panel {
+  background-color: var(--bg-card);
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-lg);
+  padding: 22px 24px;
+  box-shadow: var(--shadow-sm);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.notes-page-view .notes-panel {
+  width: 100%;
+  min-height: 204px;
+}
+
+.notes-panel-header,
+.notes-panel-heading,
+.note-card-footer,
+.note-card-actions,
+.note-edit-actions {
+  display: flex;
+  align-items: center;
+}
+
+.notes-panel-header {
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.notes-panel-heading {
+  gap: 9px;
+  color: var(--forest-primary);
+}
+
+.notes-panel-heading h2 {
+  font-family: var(--font-heading);
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--forest-primary);
+}
+
+.note-compose {
+  display: flex;
+  align-items: stretch;
+  gap: 10px;
+}
+
+.note-compose textarea,
+.note-edit-form textarea {
+  width: 100%;
+  min-height: 48px;
+  resize: vertical;
+  padding: 10px 12px;
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-sm);
+  background: var(--bg-main);
+  color: var(--text-main);
+  font-size: 13px;
+  line-height: 1.5;
+  outline: none;
+  transition: border-color var(--transition-fast), background-color var(--transition-fast);
+}
+
+.note-compose textarea:focus,
+.note-edit-form textarea:focus {
+  border-color: var(--border-focus);
+  background: var(--bg-card);
+}
+
+.note-compose textarea::placeholder {
+  color: var(--text-light);
+}
+
+.note-save-button {
+  align-self: flex-end;
+  padding: 10px 15px;
+  font-size: 13px;
+}
+
+.note-save-button:disabled,
+.note-action-button:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.notes-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  gap: 10px;
+}
+
+.note-card {
+  min-width: 0;
+  padding: 12px 14px;
+  background: var(--bg-sage-subtle);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+}
+
+.note-card-pinned {
+  background: #F5F8F1;
+  border-color: #DCE6D7;
+}
+
+.note-card-content {
+  color: var(--text-main);
+  font-size: 13px;
+  line-height: 1.55;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.note-card-footer {
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.note-card-date {
+  color: var(--text-light);
+  font-size: 11px;
+}
+
+.note-save-feedback {
+  color: var(--text-muted);
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.note-card-actions,
+.note-edit-actions {
+  gap: 3px;
+}
+
+.note-action-button {
+  min-width: 28px;
+  min-height: 28px;
+  padding: 5px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  border-radius: var(--radius-sm);
+  color: var(--text-muted);
+  font-size: 12px;
+}
+
+.note-action-button:hover:not(:disabled) {
+  background: var(--bg-sage);
+  color: var(--forest-primary);
+}
+
+.note-delete-button:hover:not(:disabled) {
+  background: var(--priority-high-bg);
+  color: var(--priority-high-text);
+}
+
+.notes-empty,
+.notes-state {
+  color: var(--text-muted);
+  font-size: 13px;
+}
+
+.notes-state {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.notes-error {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--priority-high-text);
+  font-size: 13px;
+}
+
+.notes-error button {
+  color: var(--forest-primary);
+  font-weight: 600;
+  text-decoration: underline;
+}
+
+.note-edit-form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.note-edit-actions {
+  justify-content: flex-end;
+}
+
+.notes-spinner {
+  animation: notes-spin 1s linear infinite;
+}
+
+@keyframes notes-spin {
+  to { transform: rotate(360deg); }
+}
+
+@media (max-width: 768px) {
+  .notes-page-view {
+    min-width: 0;
+    gap: 16px;
+  }
+
+  .notes-page-view .view-title-group {
+    gap: 10px;
+  }
+
+  .notes-page-view .view-icon-badge {
+    width: 40px;
+    height: 40px;
+  }
+
+  .notes-page-view .view-title {
+    font-size: 21px;
+  }
+
+  .notes-page-view .notes-panel {
+    min-height: 0;
+    padding: 18px 16px;
+    gap: 14px;
+  }
+
+  .notes-page-view .notes-panel-header {
+    flex-wrap: wrap;
+  }
+
+  .notes-page-view .notes-panel-heading {
+    gap: 8px;
+  }
+
+  .notes-page-view .notes-panel-heading h2 {
+    font-size: 16px;
+  }
+
+  .notes-page-view .note-compose {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+  }
+
+  .notes-page-view .note-compose textarea {
+    min-height: 132px;
+  }
+
+  .notes-page-view .note-save-button {
+    width: 100%;
+    align-self: stretch;
+    justify-content: center;
+  }
+
+  .notes-page-view .notes-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .notes-page-view .notes-empty {
+    line-height: 1.5;
+  }
+
+  .notes-page-view .note-save-feedback {
+    white-space: normal;
+  }
+
+}
+
 /* Task Form Section */
 .task-form-panel {
   background-color: var(--bg-card);
@@ -857,6 +1153,18 @@ textarea:focus-visible {
 .btn-secondary:hover {
   background-color: var(--bg-sage-light);
   color: var(--forest-primary);
+}
+
+.dashboard-notes-button {
+  border-color: var(--forest-primary);
+  background-color: var(--forest-primary);
+  color: var(--text-inverse);
+}
+
+.dashboard-notes-button:hover {
+  border-color: var(--forest-hover);
+  background-color: var(--forest-hover);
+  color: var(--text-inverse);
 }
 
 /* Task List Panel */
@@ -1293,17 +1601,9 @@ textarea:focus-visible {
     transform: translateX(0);
   }
 
-  .mobile-menu-btn {
-    display: inline-flex;
-  }
-
   .dashboard-container {
     padding: 20px 16px 48px 16px;
     gap: 24px;
-  }
-
-  .sukham-header {
-    padding: 14px 16px;
   }
 
   .form-row-primary {
@@ -5193,5 +5493,106 @@ textarea:focus-visible {
     right: -44px;
     width: 320px;
     max-width: calc(100vw - 24px);
+  }
+}
+
+/* Mobile Navbar (isolated below all desktop header rules to prevent cascade overrides) */
+@media (max-width: 768px) {
+  .sukham-header {
+    width: 100%;
+    min-width: 0;
+    margin: 0;
+    top: 0;
+    padding: 8px 12px;
+    gap: 8px;
+    flex-wrap: nowrap;
+    align-items: center;
+    justify-content: space-between;
+    background-color: var(--bg-card);
+    border: none;
+    border-bottom: 1px solid var(--border-light);
+    border-top-left-radius: 16px;
+    border-top-right-radius: 16px;
+    border-bottom-left-radius: 0;
+    border-bottom-right-radius: 0;
+    box-shadow: var(--shadow-sm);
+  }
+
+  .sukham-header .header-left {
+    flex: 1 1 0;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .sukham-header .mobile-menu-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 34px;
+    height: 34px;
+    padding: 0;
+    flex-shrink: 0;
+    border-radius: 50%;
+    background-color: var(--bg-sage);
+    border: 1px solid var(--border-subtle);
+    color: var(--forest-primary);
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+  }
+
+  .sukham-header .header-date-badge {
+    flex: 1 1 0;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 11px;
+    line-height: 1.25;
+    color: var(--text-muted);
+    white-space: normal;
+  }
+
+  .sukham-header .header-date-badge svg {
+    flex-shrink: 0;
+  }
+
+  .sukham-header .header-date-badge span {
+    min-width: 0;
+    white-space: normal;
+    overflow-wrap: break-word;
+  }
+
+  .sukham-header .header-user-greeting {
+    flex: 0 1 auto;
+    min-width: 0;
+    max-width: 44%;
+    margin-left: 0;
+    padding-left: 8px;
+    border-left: 1px solid var(--border-light);
+    font-size: 11.5px;
+    line-height: 1.25;
+    color: var(--text-main);
+    white-space: normal;
+    overflow-wrap: break-word;
+  }
+
+  .sukham-header .header-user-greeting strong {
+    font-weight: 600;
+    color: var(--forest-primary);
+  }
+
+  .sukham-header .header-right {
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .sukham-header .notification-bell-btn,
+  .sukham-header .header-profile-btn {
+    width: 34px;
+    height: 34px;
+    flex-shrink: 0;
   }
 }
