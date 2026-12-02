@@ -41,7 +41,7 @@ function isQuietHours(quietHours, testDate = new Date()) {
  */
 async function processDueReminders() {
   if (isProcessing) {
-    return { processed: 0, skipped: 'Already running' };
+    return { processedCount: 0, pushedCount: 0, skipped: 'Already running' };
   }
 
   isProcessing = true;

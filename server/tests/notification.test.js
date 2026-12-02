@@ -6,9 +6,9 @@ const dotenv = require('dotenv');
 
 dotenv.config();
 
-// Ensure test environment
+// Ensure test environment and real session authentication
 process.env.NODE_ENV = 'test';
-process.env.TEST_BYPASS_AUTH = 'true';
+delete process.env.TEST_BYPASS_AUTH;
 
 const app = require('../app');
 const PushSubscription = require('../models/PushSubscription');
@@ -18,10 +18,12 @@ const User = require('../models/User');
 const { processDueReminders, isQuietHours } = require('../services/reminderScheduler');
 
 const TEST_DB_URI = process.env.MONGODB_TEST_URI || 'mongodb://127.0.0.1:27017/sukham_test';
-const TEST_USER_ID = new mongoose.Types.ObjectId('000000000000000000000001');
+const TEST_USER_EMAIL = 'notif-test@sukham.local';
 
 describe('Sukham Web Push & Notification Automated Tests', () => {
   let dbAvailable = false;
+  let authAgent;
+  let testUserId;
 
   before(async () => {
     try {
@@ -30,28 +32,27 @@ describe('Sukham Web Push & Notification Automated Tests', () => {
       }
       dbAvailable = true;
 
-      // Ensure mock test user exists
-      await User.findByIdAndUpdate(
-        TEST_USER_ID,
-        {
-          _id: TEST_USER_ID,
-          name: 'Test Runner',
-          username: 'Test Runner',
-          email: 'test@sukham.local',
-          notificationPreferences: {
-            pushEnabled: true,
-            taskReminders: true,
-            dueDateReminders: true,
-            quietHours: { enabled: false, start: '22:00', end: '07:00' },
-          },
-        },
-        { upsert: true }
-      );
-
-      // Clean existing test notifications & subscriptions
-      await Notification.deleteMany({ user: TEST_USER_ID });
-      await PushSubscription.deleteMany({ user: TEST_USER_ID });
+      // Clean any prior test artifacts
       await Task.deleteMany({ title: { $regex: /^\[TEST-NOTIF\]/ } });
+      await PushSubscription.deleteMany({
+        endpoint: 'https://updates.push.services.mozilla.com/wpush/v2/test-endpoint-sukham-unit-1',
+      });
+      await User.deleteMany({ email: TEST_USER_EMAIL });
+
+      // Authenticate test user via real signup/session-cookie mechanism
+      authAgent = request.agent(app);
+      const signupRes = await authAgent.post('/api/auth/signup').send({
+        name: 'Test Runner',
+        username: 'notiftestrunner',
+        email: TEST_USER_EMAIL,
+        password: 'NotifTestPassword123!',
+      });
+
+      assert.equal(signupRes.status, 201);
+      assert.ok(signupRes.headers['set-cookie']);
+      testUserId = new mongoose.Types.ObjectId(signupRes.body.user._id);
+
+      await Notification.deleteMany({ user: testUserId });
     } catch {
       dbAvailable = false;
     }
@@ -60,9 +61,12 @@ describe('Sukham Web Push & Notification Automated Tests', () => {
   after(async () => {
     if (dbAvailable) {
       try {
-        await Notification.deleteMany({ user: TEST_USER_ID });
-        await PushSubscription.deleteMany({ user: TEST_USER_ID });
+        if (testUserId) {
+          await Notification.deleteMany({ user: testUserId });
+          await PushSubscription.deleteMany({ user: testUserId });
+        }
         await Task.deleteMany({ title: { $regex: /^\[TEST-NOTIF\]/ } });
+        await User.deleteMany({ email: TEST_USER_EMAIL });
         await mongoose.connection.close();
       } catch {
         // cleanup ignore
@@ -82,9 +86,18 @@ describe('Sukham Web Push & Notification Automated Tests', () => {
   });
 
   describe('Push Subscription Management', () => {
-    it('POST /api/notifications/subscribe rejects invalid subscription payloads with 400', async (t) => {
+    it('POST /api/notifications/subscribe rejects unauthenticated requests with 401', async (t) => {
       if (!dbAvailable) return t.skip('MongoDB not available');
       const res = await request(app)
+        .post('/api/notifications/subscribe')
+        .send({ subscription: { endpoint: 'https://example.com/push' } });
+      assert.equal(res.status, 401);
+      assert.equal(res.body.success, false);
+    });
+
+    it('POST /api/notifications/subscribe rejects invalid subscription payloads with 400', async (t) => {
+      if (!dbAvailable) return t.skip('MongoDB not available');
+      const res = await authAgent
         .post('/api/notifications/subscribe')
         .send({ subscription: { endpoint: 'not-a-valid-keys-object' } });
       assert.equal(res.status, 400);
@@ -101,7 +114,7 @@ describe('Sukham Web Push & Notification Automated Tests', () => {
         },
       };
 
-      const res = await request(app)
+      const res = await authAgent
         .post('/api/notifications/subscribe')
         .send({ subscription: mockSub, deviceLabel: 'Test Chrome Desktop' });
 
@@ -109,11 +122,16 @@ describe('Sukham Web Push & Notification Automated Tests', () => {
       assert.equal(res.body.success, true);
       assert.equal(res.body.subscription.endpoint, mockSub.endpoint);
       assert.equal(res.body.subscription.deviceLabel, 'Test Chrome Desktop');
+
+      // Verify saved in DB and associated with authenticated user
+      const saved = await PushSubscription.findOne({ endpoint: mockSub.endpoint });
+      assert.ok(saved);
+      assert.equal(saved.user.toString(), testUserId.toString());
     });
 
     it('GET /api/notifications/subscriptions returns active device subscriptions for user', async (t) => {
       if (!dbAvailable) return t.skip('MongoDB not available');
-      const res = await request(app).get('/api/notifications/subscriptions');
+      const res = await authAgent.get('/api/notifications/subscriptions');
       assert.equal(res.status, 200);
       assert.equal(res.body.success, true);
       assert.ok(Array.isArray(res.body.subscriptions));
@@ -123,7 +141,7 @@ describe('Sukham Web Push & Notification Automated Tests', () => {
     it('POST /api/notifications/unsubscribe deletes subscription by endpoint with 200', async (t) => {
       if (!dbAvailable) return t.skip('MongoDB not available');
       const endpoint = 'https://updates.push.services.mozilla.com/wpush/v2/test-endpoint-sukham-unit-1';
-      const res = await request(app)
+      const res = await authAgent
         .post('/api/notifications/unsubscribe')
         .send({ endpoint });
 
@@ -142,10 +160,10 @@ describe('Sukham Web Push & Notification Automated Tests', () => {
     before(async () => {
       if (dbAvailable) {
         const notif = await Notification.create({
-          user: TEST_USER_ID,
+          user: testUserId,
           title: 'Mindful Moment',
           message: 'Time to drink some warm water and take a pause.',
-          type: 'general',
+          type: 'system',
           read: false,
         });
         createdNotificationId = notif._id.toString();
@@ -154,7 +172,7 @@ describe('Sukham Web Push & Notification Automated Tests', () => {
 
     it('GET /api/notifications returns user notification list', async (t) => {
       if (!dbAvailable) return t.skip('MongoDB not available');
-      const res = await request(app).get('/api/notifications');
+      const res = await authAgent.get('/api/notifications');
       assert.equal(res.status, 200);
       assert.equal(res.body.success, true);
       assert.ok(Array.isArray(res.body.notifications));
@@ -163,7 +181,7 @@ describe('Sukham Web Push & Notification Automated Tests', () => {
 
     it('GET /api/notifications/unread-count returns correct count', async (t) => {
       if (!dbAvailable) return t.skip('MongoDB not available');
-      const res = await request(app).get('/api/notifications/unread-count');
+      const res = await authAgent.get('/api/notifications/unread-count');
       assert.equal(res.status, 200);
       assert.equal(res.body.success, true);
       assert.ok(typeof res.body.count === 'number');
@@ -172,7 +190,7 @@ describe('Sukham Web Push & Notification Automated Tests', () => {
 
     it('PATCH /api/notifications/:id/read marks notification as read', async (t) => {
       if (!dbAvailable) return t.skip('MongoDB not available');
-      const res = await request(app).patch(`/api/notifications/${createdNotificationId}/read`);
+      const res = await authAgent.patch(`/api/notifications/${createdNotificationId}/read`);
       assert.equal(res.status, 200);
       assert.equal(res.body.success, true);
       assert.equal(res.body.notification.read, true);
@@ -182,23 +200,24 @@ describe('Sukham Web Push & Notification Automated Tests', () => {
     it('PATCH /api/notifications/read-all marks all unread notifications as read', async (t) => {
       if (!dbAvailable) return t.skip('MongoDB not available');
       await Notification.create({
-        user: TEST_USER_ID,
+        user: testUserId,
         title: 'Another Pause',
         message: 'Stretch gently.',
+        type: 'reminder',
         read: false,
       });
 
-      const res = await request(app).patch('/api/notifications/read-all');
+      const res = await authAgent.patch('/api/notifications/read-all');
       assert.equal(res.status, 200);
       assert.equal(res.body.success, true);
 
-      const unread = await Notification.countDocuments({ user: TEST_USER_ID, read: false });
+      const unread = await Notification.countDocuments({ user: testUserId, read: false });
       assert.equal(unread, 0);
     });
 
     it('DELETE /api/notifications/:id deletes a notification successfully', async (t) => {
       if (!dbAvailable) return t.skip('MongoDB not available');
-      const res = await request(app).delete(`/api/notifications/${createdNotificationId}`);
+      const res = await authAgent.delete(`/api/notifications/${createdNotificationId}`);
       assert.equal(res.status, 200);
       assert.equal(res.body.success, true);
 
@@ -210,7 +229,7 @@ describe('Sukham Web Push & Notification Automated Tests', () => {
   describe('Notification Preferences', () => {
     it('GET /api/notifications/preferences returns current user settings', async (t) => {
       if (!dbAvailable) return t.skip('MongoDB not available');
-      const res = await request(app).get('/api/notifications/preferences');
+      const res = await authAgent.get('/api/notifications/preferences');
       assert.equal(res.status, 200);
       assert.equal(res.body.success, true);
       assert.equal(typeof res.body.preferences, 'object');
@@ -228,7 +247,7 @@ describe('Sukham Web Push & Notification Automated Tests', () => {
         },
       };
 
-      const res = await request(app).put('/api/notifications/preferences').send(updates);
+      const res = await authAgent.put('/api/notifications/preferences').send(updates);
       assert.equal(res.status, 200);
       assert.equal(res.body.success, true);
       assert.equal(res.body.preferences.taskReminders, false);
@@ -264,7 +283,7 @@ describe('Sukham Web Push & Notification Automated Tests', () => {
       const pastTime = new Date(Date.now() - 60000); // 1 minute ago
       const dueTask = await Task.create({
         title: '[TEST-NOTIF] Meditate quietly',
-        user: TEST_USER_ID,
+        user: testUserId,
         category: 'Health',
         status: 'pending',
         reminderAt: pastTime,
@@ -274,7 +293,7 @@ describe('Sukham Web Push & Notification Automated Tests', () => {
       // Create an already completed task with past reminder (must NOT be triggered)
       const completedTask = await Task.create({
         title: '[TEST-NOTIF] Finished reflection',
-        user: TEST_USER_ID,
+        user: testUserId,
         category: 'Personal',
         status: 'completed',
         reminderAt: pastTime,
@@ -282,7 +301,7 @@ describe('Sukham Web Push & Notification Automated Tests', () => {
       });
 
       // Reset user preferences so quiet hours do not mute
-      await User.findByIdAndUpdate(TEST_USER_ID, {
+      await User.findByIdAndUpdate(testUserId, {
         notificationPreferences: {
           pushEnabled: true,
           taskReminders: true,
@@ -291,7 +310,7 @@ describe('Sukham Web Push & Notification Automated Tests', () => {
       });
 
       // Execute reminder processor
-      const processedCount = await processDueReminders();
+      const { processedCount } = await processDueReminders();
       assert.ok(processedCount >= 1);
 
       // Verify due task is now locked with reminderSent: true
@@ -306,10 +325,19 @@ describe('Sukham Web Push & Notification Automated Tests', () => {
       // Verify in-app notification was generated for the task
       const generatedNotif = await Notification.findOne({
         task: dueTask._id,
-        user: TEST_USER_ID,
+        user: testUserId,
       });
       assert.ok(generatedNotif);
       assert.ok(generatedNotif.title.includes('Meditate quietly'));
+
+      // Verify atomic locking prevents duplicate processing on subsequent run
+      const secondRun = await processDueReminders();
+      assert.equal(secondRun.processedCount, 0);
+      const notifCount = await Notification.countDocuments({
+        task: dueTask._id,
+        user: testUserId,
+      });
+      assert.equal(notifCount, 1);
     });
   });
 });

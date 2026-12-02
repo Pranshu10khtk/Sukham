@@ -64,6 +64,11 @@ exports.subscribe = async (req, res, next) => {
       message: 'Push subscription registered successfully',
       subscriptionId: subDoc._id,
       deviceLabel: subDoc.deviceLabel,
+      subscription: {
+        _id: subDoc._id,
+        endpoint: subDoc.endpoint,
+        deviceLabel: subDoc.deviceLabel,
+      },
     });
   } catch (error) {
     next(error);
