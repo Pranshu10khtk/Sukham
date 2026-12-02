@@ -6,6 +6,7 @@ const User = require('../models/User');
 const passport = require('../config/passport');
 const { getMe, login, logout } = require('../controllers/authController');
 const { protect } = require('../middleware/authMiddleware');
+const { signAuthToken } = require('../utils/authToken');
 
 test('Authentication Flow & Session Lifecycle Suite', async (t) => {
   await t.test('1. Passport serializeUser stores user ID in session', (t, done) => {
@@ -224,6 +225,75 @@ test('Authentication Flow & Session Lifecycle Suite', async (t) => {
     await getMe(mockReq, mockRes, (err) => {
       assert.ifError(err);
     });
+    assert.equal(capturedStatus, 401);
+    assert.equal(capturedBody.authenticated, false);
+  });
+
+  await t.test('10. protect middleware authenticates valid Bearer token when session cookie is absent', async () => {
+    const origFindById = User.findById;
+    const origNodeEnv = process.env.NODE_ENV;
+    process.env.NODE_ENV = 'test';
+    const fakeId = new mongoose.Types.ObjectId('333333333333333333333333');
+    const token = signAuthToken(fakeId);
+
+    User.findById = (id) => ({
+      select: (fields) => {
+        assert.equal(fields, '-password');
+        assert.equal(id.toString(), fakeId.toString());
+        return Promise.resolve({
+          _id: fakeId,
+          name: 'Mobile User',
+          email: 'mobile@sukham.local',
+        });
+      },
+    });
+
+    try {
+      let nextCalled = false;
+      const mockReq = {
+        headers: { authorization: `Bearer ${token}` },
+        session: {},
+        user: null,
+      };
+      const mockRes = {
+        status() {
+          return this;
+        },
+        json() {},
+      };
+
+      await protect(mockReq, mockRes, () => {
+        nextCalled = true;
+      });
+
+      assert.equal(nextCalled, true);
+      assert.equal(mockReq.user.email, 'mobile@sukham.local');
+    } finally {
+      User.findById = origFindById;
+      process.env.NODE_ENV = origNodeEnv;
+    }
+  });
+
+  await t.test('11. protect middleware rejects invalid Bearer token with 401', async () => {
+    let capturedStatus = null;
+    let capturedBody = null;
+    const mockReq = {
+      headers: { authorization: 'Bearer invalid.jwt.token' },
+      session: {},
+      user: null,
+    };
+    const mockRes = {
+      status(code) {
+        capturedStatus = code;
+        return this;
+      },
+      json(data) {
+        capturedBody = data;
+        return this;
+      },
+    };
+
+    await protect(mockReq, mockRes, () => {});
     assert.equal(capturedStatus, 401);
     assert.equal(capturedBody.authenticated, false);
   });

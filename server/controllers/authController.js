@@ -2,6 +2,7 @@ const mongoose = require('mongoose');
 const jwt = require('jsonwebtoken');
 const User = require('../models/User');
 const Task = require('../models/Task');
+const { signAuthToken, extractBearerToken, verifyAuthToken } = require('../utils/authToken');
 
 function ensureDatabaseConnected(res) {
   if (mongoose.connection.readyState !== 1 && process.env.NODE_ENV !== 'test') {
@@ -78,6 +79,7 @@ exports.signup = async (req, res, next) => {
     });
 
     // Create secure session with Passport and express-session
+    const token = signAuthToken(user._id);
     const finalizeLogin = (sessionReq) => {
       sessionReq.session.userId = user._id;
 
@@ -90,6 +92,7 @@ exports.signup = async (req, res, next) => {
           authenticated: true,
           success: true,
           message: 'Account created successfully',
+          token,
           user: user.toSafeObject(),
         });
       });
@@ -114,6 +117,7 @@ exports.signup = async (req, res, next) => {
         authenticated: true,
         success: true,
         message: 'Account created successfully',
+        token,
         user: user.toSafeObject(),
       });
     }
@@ -192,6 +196,7 @@ exports.login = async (req, res, next) => {
     }
 
     // Establish session with Passport & express-session
+    const token = signAuthToken(user._id);
     const finalizeLogin = (sessionReq) => {
       sessionReq.session.userId = user._id;
 
@@ -204,6 +209,7 @@ exports.login = async (req, res, next) => {
           authenticated: true,
           success: true,
           message: 'Logged in successfully',
+          token,
           user: user.toSafeObject(),
         });
       });
@@ -228,6 +234,7 @@ exports.login = async (req, res, next) => {
         authenticated: true,
         success: true,
         message: 'Logged in successfully',
+        token,
         user: user.toSafeObject(),
       });
     }
@@ -256,12 +263,12 @@ exports.logout = (req, res, next) => {
         return next(err);
       }
 
-      const isProduction = process.env.NODE_ENV === 'production';
+      const useCrossSiteCookies = process.env.NODE_ENV === 'production' || Boolean(process.env.RENDER);
       res.clearCookie('sukham.sid', {
         path: '/',
         httpOnly: true,
-        secure: isProduction,
-        sameSite: isProduction ? 'strict' : 'lax',
+        secure: useCrossSiteCookies,
+        sameSite: useCrossSiteCookies ? 'none' : 'lax',
       });
 
       res.status(200).json({
@@ -299,6 +306,15 @@ exports.getMe = async (req, res, next) => {
     if (!user && req.session && req.session.userId) {
       if (mongoose.isValidObjectId(req.session.userId) && mongoose.connection.readyState === 1) {
         user = await User.findById(req.session.userId).select('-password');
+      }
+    }
+
+    // 3. Check signed Bearer token fallback (supports mobile browsers restricting cross-site cookies)
+    if (!user) {
+      const bearerToken = extractBearerToken(req);
+      const tokenUserId = bearerToken ? verifyAuthToken(bearerToken) : null;
+      if (tokenUserId && mongoose.connection.readyState === 1) {
+        user = await User.findById(tokenUserId).select('-password');
       }
     }
 
@@ -541,12 +557,12 @@ exports.deleteAccount = async (req, res, next) => {
 
     // 4. Destroy current session and clear cookie
     const clearClientCookie = () => {
-      const isProduction = process.env.NODE_ENV === 'production';
+      const useCrossSiteCookies = process.env.NODE_ENV === 'production' || Boolean(process.env.RENDER);
       res.clearCookie('sukham.sid', {
         path: '/',
         httpOnly: true,
-        secure: isProduction,
-        sameSite: isProduction ? 'strict' : 'lax',
+        secure: useCrossSiteCookies,
+        sameSite: useCrossSiteCookies ? 'none' : 'lax',
       });
       return res.status(200).json({
         authenticated: false,

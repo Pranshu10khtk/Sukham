@@ -15,9 +15,10 @@ const { notFoundHandler, errorHandler } = require('./middleware/errorHandler');
 const app = express();
 
 const isProduction = process.env.NODE_ENV === 'production';
+const useCrossSiteCookies = isProduction || Boolean(process.env.RENDER);
 
 // Trust first proxy in production (for secure cookies behind reverse proxies/render/railway/vercel)
-if (isProduction || process.env.RENDER) {
+if (useCrossSiteCookies) {
   app.set('trust proxy', 1);
 }
 
@@ -37,10 +38,16 @@ app.use(
       // Allow requests with no origin (like mobile apps, curl, or server-to-server)
       if (!origin) return callback(null, true);
 
-      // Check explicit allowed origins, local dev origins, or any Vercel deployment preview/production
+      // Check explicit allowed origins, local dev/LAN origins, or any Vercel deployment preview/production
+      const isPrivateLanOrigin =
+        !isProduction &&
+        /^http:\/\/(localhost|127\.0\.0\.1|192\.168\.\d+\.\d+|10\.\d+\.\d+\.\d+|172\.(1[6-9]|2\d|3[0-1])\.\d+\.\d+)(:\d+)?$/.test(
+          origin
+        );
+
       const isAllowed =
         allowedOrigins.includes(origin) ||
-        /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin) ||
+        isPrivateLanOrigin ||
         /^https:\/\/([a-zA-Z0-9-]+\.)*vercel\.app$/.test(origin);
 
       if (isAllowed) {
@@ -49,6 +56,7 @@ app.use(
       return callback(new Error(`CORS error: Origin ${origin} not permitted`));
     },
     credentials: true,
+    allowedHeaders: ['Content-Type', 'Accept', 'Authorization'],
   })
 );
 
@@ -170,8 +178,8 @@ app.use(
     store: sessionStore,
     cookie: {
       httpOnly: true, // Prevents XSS script access
-      secure: isProduction, // HTTPS only in production
-      sameSite: isProduction ? 'none' : 'lax', // 'none' required for cross-domain cookie exchange between Vercel and Render
+      secure: useCrossSiteCookies, // HTTPS only in production / Render
+      sameSite: useCrossSiteCookies ? 'none' : 'lax', // 'none' required for cross-domain cookie exchange between Vercel and Render
       maxAge: 14 * 24 * 60 * 60 * 1000, // 14 days in milliseconds
     },
   })

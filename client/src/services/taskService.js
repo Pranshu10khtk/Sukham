@@ -1,4 +1,4 @@
-import { API_BASE_URL } from './apiConfig';
+import { API_BASE_URL, getAuthHeaders } from './apiConfig';
 
 const TASKS_ENDPOINT = `${API_BASE_URL}/tasks`;
 
@@ -64,9 +64,9 @@ export async function getTasks(filters = {}) {
     const response = await fetch(url, {
       method: 'GET',
       credentials: 'include',
-      headers: {
+      headers: getAuthHeaders({
         Accept: 'application/json',
-      },
+      }),
     });
 
     if (!response.ok) {
@@ -91,9 +91,9 @@ export async function getTaskById(id) {
     const response = await fetch(`${TASKS_ENDPOINT}/${id}`, {
       method: 'GET',
       credentials: 'include',
-      headers: {
+      headers: getAuthHeaders({
         Accept: 'application/json',
-      },
+      }),
     });
 
     if (!response.ok) {
@@ -116,10 +116,10 @@ export async function createTask(task) {
     const response = await fetch(TASKS_ENDPOINT, {
       method: 'POST',
       credentials: 'include',
-      headers: {
+      headers: getAuthHeaders({
         'Content-Type': 'application/json',
         Accept: 'application/json',
-      },
+      }),
       body: JSON.stringify(task),
     });
 
@@ -145,10 +145,10 @@ export async function completeTask(id, completed) {
     const response = await fetch(`${TASKS_ENDPOINT}/${id}/complete`, {
       method: 'PATCH',
       credentials: 'include',
-      headers: {
+      headers: getAuthHeaders({
         'Content-Type': 'application/json',
         Accept: 'application/json',
-      },
+      }),
       body: JSON.stringify({ completed: Boolean(completed) }),
     });
 
@@ -174,10 +174,10 @@ export async function updateTask(id, updates) {
     const response = await fetch(`${TASKS_ENDPOINT}/${id}`, {
       method: 'PUT',
       credentials: 'include',
-      headers: {
+      headers: getAuthHeaders({
         'Content-Type': 'application/json',
         Accept: 'application/json',
-      },
+      }),
       body: JSON.stringify(updates),
     });
 
@@ -203,9 +203,9 @@ export async function deleteTask(id) {
     const response = await fetch(`${TASKS_ENDPOINT}/${id}`, {
       method: 'DELETE',
       credentials: 'include',
-      headers: {
+      headers: getAuthHeaders({
         Accept: 'application/json',
-      },
+      }),
     });
 
     if (!response.ok) {

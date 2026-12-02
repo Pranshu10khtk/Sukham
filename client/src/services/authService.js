@@ -1,4 +1,9 @@
-import { API_BASE_URL } from './apiConfig';
+import {
+  API_BASE_URL,
+  setAuthToken,
+  clearAuthToken,
+  getAuthHeaders,
+} from './apiConfig';
 
 const AUTH_ENDPOINT = `${API_BASE_URL}/auth`;
 const TOTP_ENDPOINT = `${API_BASE_URL}/security/totp`;
@@ -23,6 +28,10 @@ export async function signup(userData) {
 
     if (!res.ok) {
       throw new Error(data.message || 'Signup failed. Please try again.');
+    }
+
+    if (data.token) {
+      setAuthToken(data.token);
     }
 
     return data;
@@ -58,6 +67,10 @@ export async function login(credentials) {
       throw new Error(data.message || 'Login failed. Please check your credentials.');
     }
 
+    if (data.token && !data.requiresTwoFactor) {
+      setAuthToken(data.token);
+    }
+
     return data;
   } catch (error) {
     throw new Error(error.message || 'Unable to connect to server for login');
@@ -81,12 +94,15 @@ export async function getCurrentUser(retriesLeft = 1) {
       const res = await fetch(`${AUTH_ENDPOINT}/me`, {
         method: 'GET',
         credentials: 'include',
-        headers: {
+        headers: getAuthHeaders({
           Accept: 'application/json',
-        },
+        }),
       });
 
       if (!res.ok) {
+        if (res.status === 401) {
+          clearAuthToken();
+        }
         // 401 Unauthorized is the normal status for unauthenticated guests (do not retry)
         return null;
       }
@@ -113,13 +129,14 @@ export async function getCurrentUser(retriesLeft = 1) {
  * Destroy active server session and clear cookies
  */
 export async function logout() {
+  clearAuthToken();
   try {
     await fetch(`${AUTH_ENDPOINT}/logout`, {
       method: 'POST',
       credentials: 'include',
-      headers: {
+      headers: getAuthHeaders({
         Accept: 'application/json',
-      },
+      }),
     });
   } catch {
     // Continue even if server unreachable to reset frontend state
@@ -135,10 +152,10 @@ export async function updateProfile(profileData) {
     const res = await fetch(`${AUTH_ENDPOINT}/profile`, {
       method: 'PUT',
       credentials: 'include',
-      headers: {
+      headers: getAuthHeaders({
         'Content-Type': 'application/json',
         Accept: 'application/json',
-      },
+      }),
       body: JSON.stringify(profileData),
     });
 
@@ -163,10 +180,10 @@ export async function changePassword(passwordData) {
     const res = await fetch(`${AUTH_ENDPOINT}/change-password`, {
       method: 'POST',
       credentials: 'include',
-      headers: {
+      headers: getAuthHeaders({
         'Content-Type': 'application/json',
         Accept: 'application/json',
-      },
+      }),
       body: JSON.stringify(passwordData),
     });
 
@@ -190,9 +207,9 @@ export async function deleteAccount() {
     const res = await fetch(`${AUTH_ENDPOINT}/delete-account`, {
       method: 'DELETE',
       credentials: 'include',
-      headers: {
+      headers: getAuthHeaders({
         Accept: 'application/json',
-      },
+      }),
     });
 
     const data = await res.json().catch(() => ({}));
@@ -201,6 +218,7 @@ export async function deleteAccount() {
       throw new Error(data.message || 'Failed to delete account. Please try again.');
     }
 
+    clearAuthToken();
     return data;
   } catch (error) {
     throw new Error(error.message || 'Unable to connect to server to delete account');
@@ -215,7 +233,7 @@ export async function getTwoFactorStatus() {
     const res = await fetch(`${TOTP_ENDPOINT}/status`, {
       method: 'GET',
       credentials: 'include',
-      headers: { Accept: 'application/json' },
+      headers: getAuthHeaders({ Accept: 'application/json' }),
     });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) {
@@ -235,10 +253,10 @@ export async function setupTwoFactor() {
     const res = await fetch(`${TOTP_ENDPOINT}/setup`, {
       method: 'POST',
       credentials: 'include',
-      headers: {
+      headers: getAuthHeaders({
         'Content-Type': 'application/json',
         Accept: 'application/json',
-      },
+      }),
     });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) {
@@ -259,10 +277,10 @@ export async function verifyTwoFactorSetup(code) {
     const res = await fetch(`${TOTP_ENDPOINT}/verify-setup`, {
       method: 'POST',
       credentials: 'include',
-      headers: {
+      headers: getAuthHeaders({
         'Content-Type': 'application/json',
         Accept: 'application/json',
-      },
+      }),
       body: JSON.stringify({ code: (code || '').trim() }),
     });
     const data = await res.json().catch(() => ({}));
@@ -283,10 +301,10 @@ export async function cancelTwoFactorSetup() {
     const res = await fetch(`${TOTP_ENDPOINT}/cancel-setup`, {
       method: 'POST',
       credentials: 'include',
-      headers: {
+      headers: getAuthHeaders({
         'Content-Type': 'application/json',
         Accept: 'application/json',
-      },
+      }),
     });
     return await res.json().catch(() => ({}));
   } catch {
@@ -313,6 +331,11 @@ export async function verifyTwoFactorLogin({ tempToken, code }) {
     if (!res.ok) {
       throw new Error(data.message || 'Two-factor verification failed');
     }
+
+    if (data.token) {
+      setAuthToken(data.token);
+    }
+
     return data;
   } catch (error) {
     throw new Error(error.message || 'Unable to connect to server to verify two-factor code');
@@ -328,10 +351,10 @@ export async function disableTwoFactor({ password, code }) {
     const res = await fetch(`${TOTP_ENDPOINT}/disable`, {
       method: 'POST',
       credentials: 'include',
-      headers: {
+      headers: getAuthHeaders({
         'Content-Type': 'application/json',
         Accept: 'application/json',
-      },
+      }),
       body: JSON.stringify({ password, code: (code || '').trim() }),
     });
     const data = await res.json().catch(() => ({}));
@@ -353,10 +376,10 @@ export async function regenerateRecoveryCodes(password) {
     const res = await fetch(`${TOTP_ENDPOINT}/recovery`, {
       method: 'POST',
       credentials: 'include',
-      headers: {
+      headers: getAuthHeaders({
         'Content-Type': 'application/json',
         Accept: 'application/json',
-      },
+      }),
       body: JSON.stringify({ password }),
     });
     const data = await res.json().catch(() => ({}));

@@ -3,6 +3,7 @@ const User = require('../models/User');
 const otpService = require('../services/otpService');
 const { encrypt, decrypt } = require('../utils/cryptoUtils');
 const { generateRecoveryCodes, verifyAndConsumeRecoveryCode } = require('../utils/recoveryCodes');
+const { signAuthToken } = require('../utils/authToken');
 
 const JWT_SECRET = process.env.SESSION_SECRET || 'sukham-temp-2fa-secret-2026';
 
@@ -256,6 +257,7 @@ exports.verifyLogin = async (req, res, next) => {
     }
 
     // Establish normal full authenticated session
+    const token = signAuthToken(user._id);
     const finalizeLogin = (sessionReq) => {
       sessionReq.session.userId = user._id;
 
@@ -271,6 +273,7 @@ exports.verifyLogin = async (req, res, next) => {
             ? 'Logged in successfully using recovery code.'
             : 'Two-factor authentication verified successfully.',
           usedRecoveryCode,
+          token,
           user: user.toSafeObject(),
         });
       });
@@ -293,6 +296,7 @@ exports.verifyLogin = async (req, res, next) => {
         authenticated: true,
         success: true,
         message: 'Two-factor authentication verified successfully.',
+        token,
         user: user.toSafeObject(),
       });
     }

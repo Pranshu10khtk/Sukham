@@ -323,5 +323,33 @@ describe('Sukham Backend API Automated Tests', () => {
       assert.equal(secondDeleteRes.status, 404);
       assert.equal(secondDeleteRes.body.success, false);
     });
+
+    it('supports Bearer token authentication when session cookies are unavailable', async (t) => {
+      if (!dbAvailable) return t.skip('MongoDB is not running locally (127.0.0.1:27017)');
+      const loginRes = await request(app).post('/api/auth/login').send({
+        email: TEST_USER_EMAIL,
+        password: 'TestPassword123!',
+      });
+      assert.equal(loginRes.status, 200);
+      assert.ok(loginRes.body.token);
+
+      // Request without cookies, carrying only Authorization Bearer token (mobile fallback)
+      const meRes = await request(app)
+        .get('/api/auth/me')
+        .set('Authorization', `Bearer ${loginRes.body.token}`);
+      assert.equal(meRes.status, 200);
+      assert.equal(meRes.body.authenticated, true);
+
+      const tasksRes = await request(app)
+        .get('/api/tasks')
+        .set('Authorization', `Bearer ${loginRes.body.token}`);
+      assert.equal(tasksRes.status, 200);
+      assert.equal(tasksRes.body.success, true);
+
+      const badRes = await request(app)
+        .get('/api/tasks')
+        .set('Authorization', 'Bearer invalid-token');
+      assert.equal(badRes.status, 401);
+    });
   });
 });

@@ -107,7 +107,11 @@ export default function TaskForm({ defaultCategory = 'Personal', inputRef }) {
 
           {/* Due Date and Time (Optional) */}
           <div className="task-date-wrapper" title="Due date and time (optional)">
+            <label htmlFor="task-reminder-input" className="task-date-mobile-label">
+              Due date &amp; time (optional)
+            </label>
             <input
+              id="task-reminder-input"
               type="datetime-local"
               className="task-date-input task-reminder-input"
               value={reminderAt}

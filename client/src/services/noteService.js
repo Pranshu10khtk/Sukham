@@ -1,4 +1,4 @@
-import { API_BASE_URL } from './apiConfig';
+import { API_BASE_URL, getAuthHeaders } from './apiConfig';
 
 const NOTES_ENDPOINT = `${API_BASE_URL}/notes`;
 
@@ -8,7 +8,7 @@ async function requestNotes(path = '', options = {}) {
     response = await fetch(`${NOTES_ENDPOINT}${path}`, {
       ...options,
       credentials: 'include',
-      headers: { Accept: 'application/json', ...options.headers },
+      headers: getAuthHeaders({ Accept: 'application/json', ...options.headers }),
     });
   } catch (error) {
     if (error instanceof TypeError || /failed to fetch|networkerror|load failed/i.test(error.message || '')) {

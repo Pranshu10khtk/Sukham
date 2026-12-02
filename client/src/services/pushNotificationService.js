@@ -3,7 +3,7 @@
  */
 
 import axios from 'axios';
-import { API_BASE_URL } from './apiConfig';
+import { API_BASE_URL, getAuthHeaders } from './apiConfig';
 
 const API_BASE = `${API_BASE_URL}/notifications`;
 
@@ -133,7 +133,7 @@ export async function subscribeUserToPush(deviceLabel = 'Browser') {
       subscription: subscription.toJSON(),
       deviceLabel,
     },
-    { withCredentials: true }
+    { withCredentials: true, headers: getAuthHeaders() }
   );
 
   return { subscription, data: response.data };
@@ -155,7 +155,7 @@ export async function unsubscribeUserFromPush() {
         await axios.post(
           `${API_BASE}/unsubscribe`,
           { endpoint: subscription.endpoint },
-          { withCredentials: true }
+          { withCredentials: true, headers: getAuthHeaders() }
         );
       } catch (err) {
         console.warn('[Push] Error removing subscription from server:', err.message);
@@ -176,46 +176,76 @@ export async function unsubscribeUserFromPush() {
  * Notifications API Client methods
  */
 export async function getNotifications(page = 1, limit = 20) {
-  const res = await axios.get(`${API_BASE}?page=${page}&limit=${limit}`, { withCredentials: true });
+  const res = await axios.get(`${API_BASE}?page=${page}&limit=${limit}`, {
+    withCredentials: true,
+    headers: getAuthHeaders(),
+  });
   return res.data;
 }
 
 export async function getUnreadNotificationCount() {
-  const res = await axios.get(`${API_BASE}/unread-count`, { withCredentials: true });
+  const res = await axios.get(`${API_BASE}/unread-count`, {
+    withCredentials: true,
+    headers: getAuthHeaders(),
+  });
   return res.data?.count || 0;
 }
 
 export async function markNotificationAsRead(notificationId) {
-  const res = await axios.patch(`${API_BASE}/${notificationId}/read`, {}, { withCredentials: true });
+  const res = await axios.patch(
+    `${API_BASE}/${notificationId}/read`,
+    {},
+    { withCredentials: true, headers: getAuthHeaders() }
+  );
   return res.data;
 }
 
 export async function markAllNotificationsAsRead() {
-  const res = await axios.patch(`${API_BASE}/read-all`, {}, { withCredentials: true });
+  const res = await axios.patch(
+    `${API_BASE}/read-all`,
+    {},
+    { withCredentials: true, headers: getAuthHeaders() }
+  );
   return res.data;
 }
 
 export async function deleteNotification(notificationId) {
-  const res = await axios.delete(`${API_BASE}/${notificationId}`, { withCredentials: true });
+  const res = await axios.delete(`${API_BASE}/${notificationId}`, {
+    withCredentials: true,
+    headers: getAuthHeaders(),
+  });
   return res.data;
 }
 
 export async function getNotificationPreferences() {
-  const res = await axios.get(`${API_BASE}/preferences`, { withCredentials: true });
+  const res = await axios.get(`${API_BASE}/preferences`, {
+    withCredentials: true,
+    headers: getAuthHeaders(),
+  });
   return res.data?.preferences;
 }
 
 export async function updateNotificationPreferences(preferences) {
-  const res = await axios.put(`${API_BASE}/preferences`, preferences, { withCredentials: true });
+  const res = await axios.put(`${API_BASE}/preferences`, preferences, {
+    withCredentials: true,
+    headers: getAuthHeaders(),
+  });
   return res.data?.preferences;
 }
 
 export async function sendTestPush() {
-  const res = await axios.post(`${API_BASE}/test`, {}, { withCredentials: true });
+  const res = await axios.post(
+    `${API_BASE}/test`,
+    {},
+    { withCredentials: true, headers: getAuthHeaders() }
+  );
   return res.data;
 }
 
 export async function getRegisteredDevices() {
-  const res = await axios.get(`${API_BASE}/subscriptions`, { withCredentials: true });
+  const res = await axios.get(`${API_BASE}/subscriptions`, {
+    withCredentials: true,
+    headers: getAuthHeaders(),
+  });
   return res.data?.subscriptions || [];
 }

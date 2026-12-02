@@ -1,4 +1,4 @@
-import { API_BASE_URL } from './apiConfig';
+import { API_BASE_URL, getAuthHeaders } from './apiConfig';
 
 /**
  * Check backend health & database connectivity
@@ -6,7 +6,7 @@ import { API_BASE_URL } from './apiConfig';
 export async function getHealthStatus() {
   try {
     const res = await fetch(`${API_BASE_URL}/health`, {
-      headers: { Accept: 'application/json' },
+      headers: getAuthHeaders({ Accept: 'application/json' }),
       credentials: 'include',
     });
     if (!res.ok) {
